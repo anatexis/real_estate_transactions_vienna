@@ -193,7 +193,7 @@ h3{font-size:.94rem;margin:16px 0 8px}
 #tip,#status{position:absolute;max-width:330px;padding:10px 14px;font-size:.84rem;line-height:1.45;pointer-events:none}
 #tip{background:var(--ink);color:white;z-index:2}
 #tip small{display:block;color:#bfd5d6;font-size:.77rem;margin-top:2px}
-#status{left:50%;transform:translateX(-50%);top:66px;width:max-content;max-width:72%;text-align:center;z-index:2;display:flex;align-items:center;gap:10px;pointer-events:auto}
+#status{left:50%;transform:translateX(-50%);top:110px;width:max-content;max-width:68%;text-align:center;z-index:2;display:flex;align-items:center;gap:10px;pointer-events:auto}
 #statusRetry{padding:4px 10px;border-radius:7px;background:var(--ink);color:#fff;font-size:.76rem;font-weight:700;white-space:nowrap;flex-shrink:0}
 #statusRetry:hover{background:var(--green)}
 #mobile{display:none}

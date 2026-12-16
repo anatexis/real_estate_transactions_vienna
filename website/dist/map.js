@@ -616,7 +616,7 @@ function createMap(state, actions) {
     drawOverlaysOver();
     if(zoom>12.95) for(const [name,[length,x,y,u,v,level]] of roadLabels){
       const px=sx((x+u)/2),py=sy((y+v)/2);
-      if(px<0||py<0||px>w||py>h||length*scale<name.length*4 || (level<3 && zoom<14.8))continue;
+      if(px<0||py<0||px>w||py>h||length*scale<name.length*(zoom>=15.2?2.6:4) || (level<3 && zoom<14.4))continue;
       label(name,px,py,level>2?'bold 13px':'12px','#5a6668',Math.atan((v-y)/(u-x)));
     }
     if(zoom<13.8) {
@@ -700,7 +700,7 @@ function createMap(state, actions) {
       const tile=queue.shift();
       active++;
       getTile(tile).then(data=>{tile.shapes=data;},()=>{tile.error=Date.now();})
-      .finally(()=>{tile.done(); active--;pump();refresh();report();});
+      .finally(()=>{tile.done(); active--;pump();refresh();report();if(state.key && actions.onCadastreReady && wanted.length && wanted.every(id=>tiles.get(id)?.shapes))actions.onCadastreReady();});
     }
   }
   function request(id) {
@@ -729,7 +729,8 @@ function createMap(state, actions) {
     zoom=Math.max(11.15,Math.min(19.5,z));scale=2**(zoom-17);
     tip.hidden=true;hover='';refresh();clearTimeout(wait);
     if(zoom<parcelZoom){wanted=[];message('');return;}
-    wanted=tileIds([...world(0,0),...world(w,h)],Math.min(16,Math.floor(zoom-1.5)));
+    // BEV serves gst parcel polygons only at tile zoom 14..16 (z=13 only has borders)
+    wanted=tileIds([...world(0,0),...world(w,h)],Math.max(14,Math.min(16,Math.floor(zoom-1.5))));
     wait=setTimeout(()=>{for(const id of wanted)request(id);report();},150);
   }
   function resize(initial=false) {
@@ -768,24 +769,41 @@ function createMap(state, actions) {
     message(actions.t().statusAddrNoData);
     refresh();
   }
-  async function locate(item) {
+  async function locate(item, hintLoc=null) {
     focus=null;
     const key=item.key;
+    if(!locations.has(key) && hintLoc && Number.isFinite(hintLoc[0]) && Number.isFinite(hintLoc[1])){
+      looking=key;message(actions.t().statusSearching);
+      view(hintLoc[0],hintLoc[1],17.4);
+      actions.resolveAddress(key,hintLoc[0],hintLoc[1]);
+      const nearIds=tileIds([hintLoc[0]-120,hintLoc[1]-120,hintLoc[0]+120,hintLoc[1]+120],15);
+      await Promise.all(nearIds.map(id=>request(id)));
+      if(looking!==key || state.key!==key)return;
+    }
     if(!locations.has(key)){
       const area=areas[item.kg];
-      view(...area[1],15);
+      view(...area[1],15.2);
       looking=key;message(actions.t().statusSearching);
-      const ids=tileIds(bounds(area[2]),13);
-      for(const id of ids){
-        await request(id);
+      const ids=tileIds(bounds(area[2]),14);
+      const sz=2**(25-14), ax=area[1][0], ay=area[1][1];
+      ids.sort((a,b)=>{
+        const [,ai,aj]=a.split('/').map(Number), [,bi,bj]=b.split('/').map(Number);
+        const da=Math.hypot((ai+0.5)*sz-OX-ax,(aj+0.5)*sz-OY-ay);
+        const db=Math.hypot((bi+0.5)*sz-OX-ax,(bj+0.5)*sz-OY-ay);
+        return da-db;
+      });
+      for(let i=0;i<ids.length;i+=4){
+        const batch=ids.slice(i,i+4);
+        await Promise.all(batch.map(id=>request(id)));
         if(looking!==key || state.key!==key)return;
-        if(locations.has(key)||tiles.get(id)?.error)break;
+        if(locations.has(key))break;
       }
     }
     looking=0;
     if(locations.has(key)){
       const loc=locations.get(key);
       actions.resolveAddress(key,loc[0],loc[1]);
+      if(actions.onLocated)actions.onLocated(key,loc);
       view(loc[0],loc[1],17.4);
     }else report();
   }
@@ -977,6 +995,10 @@ function createMap(state, actions) {
     for(const entry of mapByTile.values())if(entry.z===maxZ)total+=entry.area;
     return Math.round(total);
   }
+  function isCadastreSettled(key){
+    if(!(getCadastreArea(key)>0))return false;
+    return wanted.length>0 && wanted.every(id=>tiles.get(id)?.shapes);
+  }
   resize(true);
-  return {home,goArea,goStreet,goPoint,locate,getLocation:k=>locations.get(k)||null,getCadastreArea,refresh,ingestContext,cancel:()=>{looking=0;report();}};
+  return {home,goArea,goStreet,goPoint,locate,getLocation:k=>locations.get(k)||null,getCadastreArea,isCadastreSettled,refresh,ingestContext,cancel:()=>{looking=0;report();}};
 }

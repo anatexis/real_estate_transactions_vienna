@@ -502,6 +502,7 @@
     if(addr.kind==='exact')return {label:addr.base+', '+addr.plz,sub:L.addrExactSub};
     if(addr.kind==='near')return {label:L.addrNearPrefix+addr.base+', '+addr.plz,sub:L.addrNearSub(Math.round(addr.dist))};
     if(addr.kind==='far')return {label:L.addrFar,sub:L.addrFarSub(Math.round(addr.dist))};
+    if(addr.kind==='osm')return {label:L.addrNearPrefix+addr.base,sub:'OpenStreetMap (offline)'};
     if(addr.kind==='offline')return {label:L.addrOffline,sub:''};
     return {label:L.addrNone,sub:''};
   }
@@ -802,7 +803,12 @@
         else state.addressByKey.set(key,{kind:'far',base,plz,dist});
       }
     }catch(_){
-      state.addressByKey.set(key,{kind:'offline'});
+      let bestName='', bestD=320;
+      for(const [name,[,x1,y1,x2,y2]] of Object.entries(streets)){
+        const d=Math.hypot((x1+x2)/2-worldX,(y1+y2)/2-worldY);
+        if(d<bestD){bestD=d;bestName=name;}
+      }
+      state.addressByKey.set(key,bestName?{kind:'osm',base:bestName}:{kind:'offline'});
     }
     if(state.key===key)render();
     return state.addressByKey.get(key);
@@ -898,8 +904,11 @@
   let shareTimer=0;
   function buildShareHash(){
     const p=new URLSearchParams();
-    if(state.key)p.set('p',state.key);
-    else if(state.kg)p.set('kg',String(state.kg));
+    if(state.key){
+      p.set('p',state.key);
+      const loc=map?map.getLocation(state.key):null;
+      if(loc)p.set('xy',Math.round(loc[0])+','+Math.round(loc[1]));
+    }else if(state.kg)p.set('kg',String(state.kg));
     if(state.from!==minYear || state.to!==maxYear)p.set('y',state.from+'-'+state.to);
     if(state.actorGroup){p.set('ag',String(state.actorGroup));if(state.actorRole!=='buyer')p.set('ar',state.actorRole);}
     if(state.priceMetric!=='median')p.set('m',state.priceMetric);
@@ -960,7 +969,7 @@
     const topLatest=latest[0];
     const latestSqm=topLatest[4]||0;
     const latestPer=(latestSqm>0 && topLatest[1]>0)?(topLatest[1]/latestSqm):0;
-    const bevSqm=map?map.getCadastreArea(item.key):0;
+    const bevSqm=(map && map.isCadastreSettled(item.key))?map.getCadastreArea(item.key):0;
     // Detect major discrepancy between historical transaction area (Gst.Fl.) and current BEV polygon (e.g. post-sale subdivision)
     const refSale=rows.find(r=>(r[4]||0)>0 && r[1]>0)||rows.find(r=>(r[4]||0)>0);
     const refSqm=refSale?(refSale[4]||0):0;
@@ -1068,7 +1077,7 @@
     syncUrlHash();
     renderChart();render();map.goArea(kg);sheet(false);
   }
-  function parcel(key,onMap=false){
+  function parcel(key,onMap=false,hintLoc=null){
     const item=state.index.get(key);
     if(!item)return;
     savedScroll=results.scrollTop;previousQuery=query.value;query.value='';liveAddresses=[];
@@ -1079,7 +1088,7 @@
     map.cancel();map.refresh();
     const loc=map.getLocation(key);
     if(loc)resolveAddress(key,loc[0],loc[1]);
-    if(!onMap)map.locate(item);
+    if(!onMap)map.locate(item,hintLoc);
   }
   function home(){
     query.value='';liveAddresses=[];state.kg=0;state.key=null;street='';
@@ -1445,7 +1454,13 @@
         renderActorHint();recomputeActorBase();
         setPeriod(minYear,maxYear);
       }
-      if(state.index.has(pKey)){parcel(pKey,false);return;}
+      if(state.index.has(pKey)){
+        const xyRaw=p.get('xy');
+        let hintLoc=null;
+        if(xyRaw && /^-?\d+,-?\d+$/.test(xyRaw))hintLoc=xyRaw.split(',').map(Number);
+        parcel(pKey,false,hintLoc);
+        return;
+      }
     }
     const kgParam=Number(p.get('kg')||0);
     if(kgParam && areas[kgParam] && state.byArea.has(kgParam)){area(kgParam);}
@@ -1454,7 +1469,7 @@
 
   recomputeActorBase();
   update();
-  map=createMap(state,{area,parcel,home,count,price,shortPrice,circlePrice,formatSqm,formatPerSqm,shortSqm,circleSqm,formatPct,resolveAddress,formatAddress,onCadastreReady:()=>{if(state.key)render();},t,metricLabel});
+  map=createMap(state,{area,parcel,home,count,price,shortPrice,circlePrice,formatSqm,formatPerSqm,shortSqm,circleSqm,formatPct,resolveAddress,formatAddress,onLocated:()=>{syncUrlHash();},onCadastreReady:()=>{if(state.key)render();},t,metricLabel});
   applyLanguage();
   sheet(false);
   applyUrlParams();
