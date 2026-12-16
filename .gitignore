@@ -18,3 +18,4 @@
 *.png
 __pycache__/
 .venv/
+.openai/

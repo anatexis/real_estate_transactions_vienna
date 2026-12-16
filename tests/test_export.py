@@ -36,6 +36,60 @@ class ExportTests(unittest.TestCase):
                     ],
                 )
 
+    def test_prepare_private_csv_normalizes_raw_ogd_format(self):
+        from export_prices import export_prices, prepare_private_csv
+
+        with tempfile.TemporaryDirectory() as folder:
+            raw = Path(folder) / "raw.csv"
+            private = Path(folder) / "private.csv"
+            public = Path(folder) / "public.csv"
+            raw.write_text(
+                "KG.Code;Straße;Gst.;Erwerbsdatum;BJ;Kaufpreis €;€/m² Gfl.;m³ Abbruch;ber. Kaufpreis;Bauzins\n"
+                "1617;Mühlweg;.2;02.03.1988;1900;750000,5;993,3775;0;750000,5;EUR 111.878,00\n"
+                "1617;;34/7;14.03.2106;0;260000;;0;260000;\n"
+                "1617;Testgasse;12;20.12.219;9003;100000;;0;100000;\n",
+                encoding="cp1252",
+            )
+            self.assertEqual(prepare_private_csv(raw, private), 3)
+            with private.open(encoding="latin1", newline="") as f:
+                rows = list(csv.reader(f, delimiter=";"))
+            self.assertEqual(
+                rows[0],
+                [
+                    "KG.Code",
+                    "Strasse",
+                    "Gst.",
+                    "Erwerbsdatum",
+                    "BJ",
+                    "Kaufpreis EUR",
+                    "EUR/m2 Gfl.",
+                    "m3 Abbruch",
+                    "ber_Kaufpreis",
+                    "Bauzins",
+                ],
+            )
+            self.assertEqual(
+                rows[1],
+                [
+                    "1617",
+                    "Mühlweg",
+                    ".2",
+                    "1988-03-02",
+                    "1900",
+                    "750000.5",
+                    "993.3775",
+                    "0",
+                    "750000.5",
+                    "111878.00",
+                ],
+            )
+            self.assertEqual(rows[2][1], "")
+            self.assertEqual(rows[2][3], "")
+            self.assertEqual(rows[2][4], "")
+            self.assertEqual(rows[3][3], "")
+            self.assertEqual(rows[3][4], "")
+            self.assertEqual(export_prices(private, public), (1, 2))
+
     def test_committed_extract_matches_the_four_field_contract(self):
         import re
         from export_prices import PUBLIC

@@ -1,7 +1,7 @@
 # Real estate transactions in Vienna
 
 Explore historical prices for land in Vienna from the command line. The public
-extract covers 1973–2021. It has 56,931 observations and four fields.
+extract covers 1973–2024. It has 59,842 observations and four fields.
 
 | Column | Meaning |
 | --- | --- |
@@ -14,6 +14,10 @@ extract covers 1973–2021. It has 56,931 observations and four fields.
 decimal point). The municipality and parcel number together can identify a
 parcel. Treat the extract as potentially linkable to people through other
 sources. It contains no names, street addresses or exact dates.
+
+For academic research or similar non-commercial projects, I am happy to share
+the complete historical dataset on request — just reach out via GitHub (e.g. by
+opening an issue).
 
 ## Quick start
 
@@ -55,12 +59,16 @@ Datenquelle: Stadt Wien – [data.wien.gv.at](https://data.wien.gv.at/).
 The historical [Kaufpreissammlung Liegenschaften Wien](https://www.data.gv.at/katalog/dataset/kaufpreissammlung-liegenschaften-wien)
 was released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The city [removed the listing on 10 June 2024](https://digitales.wien.gv.at/changelog/).
+The current extract is built from the final published CSV (last modified 22 May 2024,
+[archived in the Wayback Machine on 10 June 2024](https://web.archive.org/web/20240610091554/https://www.wien.gv.at/wohnen/wohnbautechnik/ogd/kaufpreissammlung-liegenschaften.csv)).
 
-Run `python export_prices.py` with the local processed file to regenerate the
-public extract. The script selects the cadastral code, parcel number and
-reported price, derives the year from the acquisition date and sorts by the
-published fields. Of 57,912 source rows, 981 lack a usable value or a single
-well-formed parcel number. Those rows are omitted. Repeated observations, zero
+Run `python export_prices.py --prepare <raw-csv>` to normalize a raw Stadt Wien CSV
+into `data/private/kaufpreissammlung-liegenschaften.csv` and regenerate the public
+extract (or `python export_prices.py` to export from an already processed private
+file). The script selects the cadastral code, parcel number and reported price,
+derives the year from the acquisition date and sorts by the published fields. Of
+61,401 source rows, 1,559 lack a usable date, value or single well-formed parcel
+number. Those rows are omitted. Repeated observations, zero
 prices and different acquisition types are retained. The source includes
 transactions other than sale contracts. A row is not necessarily a separate
 sale or a price attributable solely to one parcel.
