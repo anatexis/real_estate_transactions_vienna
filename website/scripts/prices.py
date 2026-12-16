@@ -1,4 +1,4 @@
-"""Build the static website price dataset (4 public fields + coarse buyer/seller category)."""
+"""Build the static website price dataset (4 public fields + coarse buyer/seller category + land area m²)."""
 import csv
 import json
 import re
@@ -32,6 +32,17 @@ def map_actor_group(code):
     return 0
 
 
+def parse_area_sqm(raw_value):
+    text = (raw_value or "").strip().replace(",", ".")
+    if not text:
+        return 0
+    try:
+        val = float(text)
+    except ValueError:
+        return 0
+    return round(val) if val > 0 else 0
+
+
 def read_prices(path):
     """Read and validate the strict four-column public CSV."""
     with path.open(encoding="utf-8", newline="") as stream:
@@ -47,12 +58,12 @@ def read_prices(path):
                 and re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", price)
             ):
                 raise ValueError(f"Invalid record on line {reader.line_num}")
-            rows.append([int(kg), number, int(year), float(price), 0, 0])
+            rows.append([int(kg), number, int(year), float(price), 0, 0, 0])
     return rows
 
 
 def read_prices_with_actors(private_path):
-    """Build sorted [kg, gst, year, price, buyerGroup, sellerGroup] with only coarse non-personal groups."""
+    """Build sorted [kg, gst, year, price, buyerGroup, sellerGroup, sqm] with only coarse non-personal groups and area m²."""
     raw_rows = []
     with private_path.open(encoding="latin1", newline="") as stream:
         for record in csv.DictReader(stream, delimiter=";"):
@@ -71,12 +82,13 @@ def read_prices_with_actors(private_path):
                 continue
             buyer = map_actor_group(record.get("Erwerbercode"))
             seller = map_actor_group(record.get("VeräußererCode"))
-            raw_rows.append((kg, parcel, acquired.year, price, buyer, seller))
+            sqm = parse_area_sqm(record.get("Gst.Fl."))
+            raw_rows.append((kg, parcel, acquired.year, price, buyer, seller, sqm))
     # Sort by the public fields first so original row order is never retained
     raw_rows.sort()
     return [
-        [int(kg), parcel, year, float(price), buyer, seller]
-        for kg, parcel, year, price, buyer, seller in raw_rows
+        [int(kg), parcel, year, float(price), buyer, seller, sqm]
+        for kg, parcel, year, price, buyer, seller, sqm in raw_rows
     ]
 
 

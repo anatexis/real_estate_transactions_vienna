@@ -67,13 +67,29 @@ test('year stats, area stats, median, mean, max and price palette work on full d
   const inner=as.get(1004);
   assert.ok(inner.median>0 && inner.mean>0 && inner.max>=inner.mean && inner.prices.length>0);
 });
-test('actor filtering, repeat sales, top deals, and district growth work cleanly',()=>{
-  // Every sales row only carries coarse non-personal category codes 0..4
+test('actor filtering, land area m², repeat sales, top deals, and district growth work cleanly',()=>{
+  // Every sales row only carries coarse non-personal category codes 0..4 and non-negative area m²
   for(const row of sales){
-    assert.equal(row.length,6);
+    assert.equal(row.length,7);
     assert.ok(Number.isInteger(row[4]) && row[4]>=0 && row[4]<=4);
     assert.ok(Number.isInteger(row[5]) && row[5]>=0 && row[5]<=4);
+    assert.ok(Number.isInteger(row[6]) && row[6]>=0);
   }
+  const speising=Atlas.index(sales,2013,2013).get('1213:457/1');
+  assert.ok(speising && speising.sales.length===2);
+  assert.equal(speising.sales[0][4],11388);
+  assert.ok(Atlas.sqmRatio(200)<Atlas.sqmRatio(2000));
+  assert.match(Atlas.sqmColor(1000),/^rgb\(\d+,\d+,\d+\)$/);
+  // Geodesic BEV polygon area check (~100m x 100m square at Vienna latitude ≈ 10,000 m²)
+  const [x0,y0]=Atlas.fromLonLat(16.37,48.21);
+  const sidePx=100/0.796;
+  const sq=[[x0,y0,x0+sidePx,y0,x0+sidePx,y0+sidePx,x0,y0+sidePx]];
+  const m2=Atlas.polygonAreaM2(sq);
+  assert.ok(m2>9800 && m2<10200, 'Expected ~10,000 m², got '+m2);
+  // With a 50m x 50m courtyard hole (opposite winding) ≈ 7,500 m²
+  const sqHole=[sq[0],[x0+sidePx*0.25,y0+sidePx*0.25,x0+sidePx*0.25,y0+sidePx*0.75,x0+sidePx*0.75,y0+sidePx*0.75,x0+sidePx*0.75,y0+sidePx*0.25]];
+  const m2Hole=Atlas.polygonAreaM2(sqHole);
+  assert.ok(m2Hole>7300 && m2Hole<7700, 'Expected ~7,500 m², got '+m2Hole);
   const corpBuyers=Atlas.filterRows(sales,2,'buyer');
   assert.ok(corpBuyers.length>20000 && corpBuyers.length<sales.length);
   assert.ok(corpBuyers.every(r=>r[4]===2));

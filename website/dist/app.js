@@ -39,9 +39,10 @@
       toAria:'Bis Kaufjahr',
       modeBars:'Preistürme',
       modeFlat:'Flächen',
-      metric:{median:'Median',mean:'Ø',max:'Max',growth:'Anstieg %'},
-      metricFull:{median:'Median',mean:'Durchschnitt',max:'Maximum',growth:'Preisanstieg %'},
+      metric:{median:'Median',mean:'Ø',max:'Max',sqm:'€/m²',growth:'Anstieg %'},
+      metricFull:{median:'Median',mean:'Durchschnitt',max:'Maximum',sqm:'Median €/m²',growth:'Preisanstieg %'},
       rampPrice:['≤ 50k €','300k €','1,5 Mio.','10+ Mio. €'],
+      rampSqm:['≤ 100 €/m²','500 €/m²','2.000 €/m²','10k+ €/m²'],
       rampGrowth:['0 %','+150 %','+500 %','+1.500 %+'],
       actorsLabel:'Beteiligte',
       roleBuyer:'Käufer',
@@ -92,6 +93,11 @@
       latestPrice:'Letzter erfasster Preis · ',
       entriesInYear:'Einträge im Jahr ',
       pricesInPeriod:'Preise im gewählten Filter',
+      shareLink:'Teilen',
+      shareCopied:'Kopiert!',
+      cadastreArea:a=>`Aktuelle Katasterfläche (BEV): ca. ${a}`,
+      areaMismatch:(hist,cad,nr,per)=>`<b>Hinweis zur Grundstücksgröße:</b> Der historische Verkauf betraf <b>${hist}</b>${per?' ('+per+')':''}, die heutige Katasterfläche von Nr. ${nr} beträgt nur noch ca. <b>${cad}</b>. Das Grundstück wurde nach dem Verkauf vermutlich geteilt/parzelliert oder der Kauf umfasste mehrere Parzellen.`,
+      areaMismatchLarger:(hist,cad,nr,per)=>`<b>Hinweis zur Grundstücksgröße:</b> Der historische Verkauf betraf <b>${hist}</b>${per?' ('+per+')':''}, die heutige Katasterfläche von Nr. ${nr} beträgt ca. <b>${cad}</b> (Grundstücksgrenzen wurden seither vermutlich zusammengelegt oder geändert).`,
       detailNotice:'Ein Betrag kann sich auf mehrere Grundstücke oder Anteile beziehen. Heutige Grundstücksgrenzen und Hausadressen können von den damaligen abweichen.',
       clickForDetails:'Klicken für Details & Adresse',
       addrPending:'Adresse wird über Kataster ermittelt …',
@@ -113,6 +119,41 @@
       legendDetailFlat:m=>`Grundstücke (${m})`,
       legendOverviewBars:m=>`Preistürme je Gebiet (${m})`,
       legendOverviewFlat:m=>`Kreise je Gebiet (${m} · Anzahl)`,
+      layersBtn:'Ebenen',
+      layersTitle:'Kartenebenen',
+      layersReset:'Alle aus',
+      secTransit:'Öffis',
+      secContext:'Stadt & Umfeld',
+      secPois:'Wichtige Orte',
+      layersLoading:'Stadt-Ebenen werden geladen …',
+      layersLoadErr:'Ebenen konnten nicht geladen werden.',
+      lyrUbahn:'U-Bahn (U1–U6)',
+      lyrUbahnSync:'Mit Zeitreise wachsen (ab 1973)',
+      lyrUbahnPlan:'U2 / U5 Ausbau (Planung)',
+      lyrSbahn:'S-Bahn & Regionalbahn',
+      lyrTram:'Straßenbahn & Badner Bahn',
+      lyrBus:'Stadtbus',
+      lyrDistricts:'Bezirksgrenzen (1.–23.)',
+      lyrProtected:'Schutzzonen',
+      lyrMunicipal:'Gemeindebauten',
+      lyrBike:'Radwegenetz',
+      lyrMarket:'Märkte',
+      lyrHospital:'Spitäler',
+      lyrUni:'Unis',
+      lyrSchool:'Schulen',
+      tipOpened:'eröffnet',
+      tipPlanned:'Planung',
+      tipSbahn:'S-Bahn / Bahn',
+      tipTram:'Straßenbahn',
+      tipBus:'Stadtbus',
+      tipMunicipal:'Gemeindebau',
+      tipBuilt:'Bj.',
+      tipUnits:'Whg.',
+      tipProtected:'Schutzzone',
+      tipMarket:'Markt',
+      tipHospital:'Spital',
+      tipUni:'Universität / FH',
+      tipSchool:'Schule',
       growthShort:'Anstieg',
       growthInsufficient:'Zu wenig Vergleichsdaten',
       credits:y=>`<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a> · <a href="https://kataster.bev.gv.at/" target="_blank" rel="noopener">© BEV ${y}</a> · <a href="https://data.wien.gv.at/" target="_blank" rel="noopener">Stadt Wien</a>`,
@@ -147,7 +188,7 @@
 <p>Es sind keine Namen oder Hinweise auf die Staatsbürgerschaft (z. B. Devisenausländer) enthalten.</p>
 <h3>Quellen und Lizenzen</h3>
 <p>Datenquelle: Stadt Wien – <a href="https://data.wien.gv.at/" target="_blank" rel="noopener">data.wien.gv.at</a>. <a href="https://github.com/anatexis/real_estate_transactions_vienna" target="_blank" rel="noopener">Aufbereiteter Auszug</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
-<p>Aktuelle Adressen werden live über den öffentlichen OGD-Adressservice der Stadt Wien (CC BY 4.0) ermittelt. Stadtplan © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL 1.0). Grundstücke © <a href="https://kataster.bev.gv.at/" target="_blank" rel="noopener">BEV</a> (CC BY 4.0).</p>`
+<p>Aktuelle Adressen werden live über den öffentlichen OGD-Adressservice der Stadt Wien (CC BY 4.0) ermittelt. Kartenebenen (U-Bahn mit Eröffnungsjahren, S-Bahn, Straßenbahn, Bus, Bezirksgrenzen, Schutzzonen, Gemeindebauten, Radwegenetz, Schulen, Unis, Spitäler, Märkte): Stadt Wien – data.wien.gv.at (CC BY 4.0). Stadtplan © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL 1.0). Grundstücke © <a href="https://kataster.bev.gv.at/" target="_blank" rel="noopener">BEV</a> (CC BY 4.0).</p>`
     },
     en:{
       htmlLang:'en',
@@ -185,9 +226,10 @@
       toAria:'To year',
       modeBars:'Price towers',
       modeFlat:'Parcels',
-      metric:{median:'Median',mean:'Avg',max:'Max',growth:'Growth %'},
-      metricFull:{median:'Median',mean:'Average',max:'Maximum',growth:'Price growth %'},
+      metric:{median:'Median',mean:'Avg',max:'Max',sqm:'€/m²',growth:'Growth %'},
+      metricFull:{median:'Median',mean:'Average',max:'Maximum',sqm:'Median €/m²',growth:'Price growth %'},
       rampPrice:['≤ €50k','€300k','€1.5M','€10M+'],
+      rampSqm:['≤ €100/m²','€500/m²','€2,000/m²','€10k+/m²'],
       rampGrowth:['0%','+150%','+500%','+1,500%+'],
       actorsLabel:'Parties',
       roleBuyer:'Buyer',
@@ -238,6 +280,11 @@
       latestPrice:'Latest recorded price · ',
       entriesInYear:'Records in ',
       pricesInPeriod:'Prices in current filter',
+      shareLink:'Share',
+      shareCopied:'Copied!',
+      cadastreArea:a=>`Current cadastre area (BEV): approx. ${a}`,
+      areaMismatch:(hist,cad,nr,per)=>`<b>Area note:</b> The historical sale covered <b>${hist}</b>${per?' ('+per+')':''}, whereas parcel No. ${nr} currently measures only approx. <b>${cad}</b> in the cadastre. The plot was likely subdivided after the sale, or the transaction covered multiple parcels.`,
+      areaMismatchLarger:(hist,cad,nr,per)=>`<b>Area note:</b> The historical sale covered <b>${hist}</b>${per?' ('+per+')':''}, whereas parcel No. ${nr} currently measures approx. <b>${cad}</b> in the cadastre (boundaries were likely merged or reshaped since then).`,
       detailNotice:'A single price may cover multiple parcels or partial shares. Current parcel boundaries and street addresses may differ from historical ones.',
       clickForDetails:'Click for details & address',
       addrPending:'Resolving address via cadastre…',
@@ -259,6 +306,41 @@
       legendDetailFlat:m=>`Parcels (${m})`,
       legendOverviewBars:m=>`Price towers by area (${m})`,
       legendOverviewFlat:m=>`Circles by area (${m} · count)`,
+      layersBtn:'Layers',
+      layersTitle:'Map layers',
+      layersReset:'Turn all off',
+      secTransit:'Public transit',
+      secContext:'City context',
+      secPois:'Points of interest',
+      layersLoading:'Loading city layers…',
+      layersLoadErr:'Could not load city layers.',
+      lyrUbahn:'U-Bahn (U1–U6)',
+      lyrUbahnSync:'Grow with time travel (from 1973)',
+      lyrUbahnPlan:'U2 / U5 extension (planned)',
+      lyrSbahn:'S-Bahn & commuter rail',
+      lyrTram:'Tram & Badner Bahn',
+      lyrBus:'City bus',
+      lyrDistricts:'District borders (1st–23rd)',
+      lyrProtected:'Heritage protection zones',
+      lyrMunicipal:'Municipal housing (Gemeindebau)',
+      lyrBike:'Cycling network',
+      lyrMarket:'Markets',
+      lyrHospital:'Hospitals',
+      lyrUni:'Universities',
+      lyrSchool:'Schools',
+      tipOpened:'opened',
+      tipPlanned:'planned',
+      tipSbahn:'S-Bahn / Rail',
+      tipTram:'Tram',
+      tipBus:'City bus',
+      tipMunicipal:'Municipal housing',
+      tipBuilt:'Built',
+      tipUnits:'units',
+      tipProtected:'Heritage zone',
+      tipMarket:'Market',
+      tipHospital:'Hospital',
+      tipUni:'University',
+      tipSchool:'School',
       growthShort:'Growth',
       growthInsufficient:'Not enough comparison data',
       credits:y=>`<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://kataster.bev.gv.at/" target="_blank" rel="noopener">© BEV ${y}</a> · <a href="https://data.wien.gv.at/" target="_blank" rel="noopener">City of Vienna</a>`,
@@ -293,7 +375,7 @@
 <p>The dataset contains no personal names and no citizenship/foreign-buyer information.</p>
 <h3>Sources &amp; Licenses</h3>
 <p>Data source: City of Vienna – <a href="https://data.wien.gv.at/" target="_blank" rel="noopener">data.wien.gv.at</a>. <a href="https://github.com/anatexis/real_estate_transactions_vienna" target="_blank" rel="noopener">Processed extract</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
-<p>Current street addresses are resolved live via the public City of Vienna OGD Address Service (CC BY 4.0). Basemap © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL 1.0). Parcels © <a href="https://kataster.bev.gv.at/" target="_blank" rel="noopener">BEV</a> (CC BY 4.0).</p>`
+<p>Current street addresses are resolved live via the public City of Vienna OGD Address Service (CC BY 4.0). Map overlays (U-Bahn with opening years, S-Bahn, tram, bus, district borders, heritage protection zones, municipal housing, cycling network, schools, universities, hospitals, markets): City of Vienna – data.wien.gv.at (CC BY 4.0). Basemap © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL 1.0). Parcels © <a href="https://kataster.bev.gv.at/" target="_blank" rel="noopener">BEV</a> (CC BY 4.0).</p>`
     }
   };
 
@@ -319,7 +401,23 @@
     viewMode:'bars',
     priceMetric:'median', // 'median' | 'mean' | 'max' | 'growth'
     playing:false,
-    addressByKey:new Map()
+    addressByKey:new Map(),
+    layers:{
+      ubahn:true,
+      ubahnTimeSync:true,
+      ubahnPlan:false,
+      sbahn:false,
+      tram:false,
+      bus:false,
+      districts:false,
+      protected:false,
+      municipal:false,
+      bike:false,
+      poiMarket:false,
+      poiHospital:false,
+      poiUni:false,
+      poiSchool:false
+    }
   };
 
   const t=()=>I18N[state.lang];
@@ -352,6 +450,25 @@
     if(pct===null||pct===undefined||Number.isNaN(pct))return '–';
     const r=Math.round(pct);
     return (r>=0?'+':'')+count(r)+(state.lang==='en'?'%':' %');
+  };
+  const formatSqm=m=>m>0?count(Math.round(m))+' m²':'';
+  const formatPerSqm=v=>{
+    if(!(v>0))return '';
+    const r=Math.round(v);
+    return state.lang==='en'?('€'+count(r)+'/m²'):(count(r)+' €/m²');
+  };
+  const shortSqm=v=>{
+    if(!(v>0))return state.lang==='en'?'€0/m²':'0 €/m²';
+    if(v>=1e4){
+      const k=(v/1e3).toLocaleString(locale(),{maximumFractionDigits:1})+'k';
+      return state.lang==='en'?('€'+k+'/m²'):(k+' €/m²');
+    }
+    return formatPerSqm(v);
+  };
+  const circleSqm=v=>{
+    if(!(v>0))return '–';
+    if(v>=1e4)return (state.lang==='en'?'€':'')+(v/1e3).toLocaleString(locale(),{maximumFractionDigits:1})+'k';
+    return (state.lang==='en'?'€':'')+count(Math.round(v))+(state.lang==='en'?'':'€');
   };
   const metricLabel=()=>t().metric[state.priceMetric];
 
@@ -430,9 +547,21 @@
     get('reset').textContent=L.reset;
     get('lblModeBars').textContent=L.modeBars;
     get('lblModeFlat').textContent=L.modeFlat;
+    get('lblLayersBtn').textContent=L.layersBtn;
+    get('lblLayersTitle').textContent=L.layersTitle;
+    get('layersReset').textContent=L.layersReset;
+    get('lblSecTransit').textContent=L.secTransit;
+    get('lblSecContext').textContent=L.secContext;
+    get('lblSecPois').textContent=L.secPois;
+    for(const el of get('layerMenu').querySelectorAll('[data-i18n]')){
+      const k=el.dataset.i18n;
+      if(L[k])el.textContent=L[k];
+    }
+    syncLayersUI();
     get('pmMedian').textContent=L.metric.median;
     get('pmMean').textContent=L.metric.mean;
     get('pmMax').textContent=L.metric.max;
+    get('pmSqm').textContent=L.metric.sqm;
     get('pmGrowth').textContent=L.metric.growth;
     get('playMode').title=L.playModeTitle;get('playMode').setAttribute('aria-label',L.playModeTitle);
     const opts=get('playMode').options;
@@ -475,7 +604,7 @@
 
   function updateRampLabels(){
     const L=t();
-    const ramp=state.priceMetric==='growth'?L.rampGrowth:L.rampPrice;
+    const ramp=state.priceMetric==='growth'?L.rampGrowth:state.priceMetric==='sqm'?L.rampSqm:L.rampPrice;
     get('rampLabels').innerHTML=ramp.map(s=>'<span>'+safe(s)+'</span>').join('');
   }
 
@@ -498,7 +627,7 @@
   }
 
   function chartPriceKey(){
-    return state.priceMetric==='mean'?'mean':state.priceMetric==='max'?'max':'median';
+    return state.priceMetric==='mean'?'mean':state.priceMetric==='max'?'max':state.priceMetric==='sqm'?'sqm':'median';
   }
 
   function renderChart(){
@@ -541,11 +670,12 @@
     }
 
     // Chart metadata line (instant hover readout OR overall growth summary + peak)
+    const fmtMetric=v=>pk==='sqm'?shortSqm(v):shortPrice(v);
     const trendEl=get('chartTrend'), peakEl=get('chartPeak');
     if(hoverYear!==null){
       const s=primary[hoverYear-minYear];
       if(s){
-        trendEl.textContent=s.year+': '+(isPrice?(L.metric[pk]+' '+shortPrice(s[pk])+' · '+count(s.count)+' '+L.salesShort):(count(s.count)+' '+L.salesShort+(s[pk]?' · '+L.metric[pk]+' '+shortPrice(s[pk]):'')));
+        trendEl.textContent=s.year+': '+(isPrice?(L.metric[pk]+' '+fmtMetric(s[pk])+' · '+count(s.count)+' '+L.salesShort):(count(s.count)+' '+L.salesShort+(s[pk]?' · '+L.metric[pk]+' '+fmtMetric(s[pk]):'')));
       }
     }else if(isPrice){
       // Compute clean price rise across active period (starting >=1987 if full range)
@@ -573,7 +703,7 @@
       for(let i=0;i<vals.length;i++)if(vals[i]>peakVal){peakVal=vals[i];peakIdx=i;}
     }
     const peakYear=peakIdx>=0?primary[peakIdx].year:'';
-    peakEl.textContent=peakVal>0?(L.peak+': '+(isPrice?shortPrice(peakVal):count(peakVal))+' ('+peakYear+')'):'';
+    peakEl.textContent=peakVal>0?(L.peak+': '+(isPrice?fmtMetric(peakVal):count(peakVal))+' ('+peakYear+')'):'';
   }
 
   function updateBadge(){
@@ -593,13 +723,18 @@
     const label=state.from===state.to?String(state.from):state.from+'–'+state.to;
     get('timeYears').textContent=label;
     let tx=0;
-    const prices=[];
+    const vals=[];
     for(const entry of state.index.values()){
-      for(const s of entry.sales){tx++;if(s[1]>0)prices.push(s[1]);}
+      for(const s of entry.sales){
+        tx++;
+        if(state.priceMetric==='sqm'){if(s[1]>0 && s[4]>0)vals.push(s[1]/s[4]);}
+        else if(s[1]>0)vals.push(s[1]);
+      }
     }
-    const val=Atlas.statValue(prices,state.priceMetric);
+    const val=state.priceMetric==='sqm'?Atlas.median(vals):Atlas.statValue(vals,state.priceMetric);
+    const valFmt=val?(state.priceMetric==='sqm'?shortSqm(val):shortPrice(val)):'';
     const actorTag=state.actorGroup?' · '+L.actors[state.actorGroup].short:'';
-    get('timeMeta').textContent=count(tx)+' '+L.records+(val?' · '+metricLabel()+' '+shortPrice(val):'')+actorTag;
+    get('timeMeta').textContent=count(tx)+' '+L.records+(valFmt?' · '+metricLabel()+' '+valFmt:'')+actorTag;
   }
 
   function setPeriod(a,b){
@@ -632,6 +767,7 @@
     state.growthData=Atlas.areaGrowth(state.filteredRows,a,b,3);
     if(state.key && !state.index.has(state.key)){state.key=null;if(map)map.cancel();}
     syncSliderFill();
+    syncLayersUI();
     renderChart();
     updateBadge();
     render();
@@ -730,13 +866,16 @@
       }
       const st=state.areaStats.get(item);
       const v=st?st[state.priceMetric]:0;
-      return htmlRow('kg',item,areas[item][0],L.kg+' '+item+' · '+count(state.byArea.get(item).length)+' '+L.parcels,safe(v?shortPrice(v):count(state.byArea.get(item).length)),v?metricLabel():'',glyphs[item]);
+      const vFmt=v?(state.priceMetric==='sqm'?shortSqm(v):shortPrice(v)):count(state.byArea.get(item).length);
+      return htmlRow('kg',item,areas[item][0],L.kg+' '+item+' · '+count(state.byArea.get(item).length)+' '+L.parcels,safe(vFmt),v?metricLabel():'',glyphs[item]);
     }
     if(typeof item==='string')return htmlRow('street',item,item,L.street,'','',icon('pin'));
     if(item && item.kind==='address')return htmlRow('address',JSON.stringify(item),item.base,L.address+' · '+item.sub,'','',icon('pin'),'addr');
     if(item && item.kind==='deal'){
+      const sqmTxt=item.sqm>0?' · '+formatSqm(item.sqm):'';
+      const perTxt=(item.sqm>0 && item.price>0)?' · '+formatPerSqm(item.price/item.sqm):'';
       const actorTxt=(item.seller||item.buyer)?' · '+L.actors[item.seller].short+' → '+L.actors[item.buyer].short:'';
-      return htmlRow('plot',item.key,L.parcelNo+' '+item.number,areas[item.kg][0]+' · '+item.year+actorTxt,safe(price(item.price)),L.kg+' '+item.kg,null);
+      return htmlRow('plot',item.key,L.parcelNo+' '+item.number,areas[item.kg][0]+' · '+item.year+sqmTxt+actorTxt,safe(price(item.price)),perTxt?perTxt.slice(3):(L.kg+' '+item.kg),null);
     }
     if(item && item.kind==='repeat'){
       const e=item.entry;
@@ -744,8 +883,10 @@
       const span=e.firstSale&&e.lastSale&&e.firstSale[0]!==e.lastSale[0]?(e.firstSale[0]+' → '+e.lastSale[0]+' · '+shortPrice(e.firstSale[1])+' → '+shortPrice(e.lastSale[1])):(e.sales[0][0]+' · '+shortPrice(e.maxPrice));
       return htmlRow('plot',e.key,L.parcelNo+' '+e.number+' · '+e.sales.length+'×',areas[e.kg][0]+' · '+span,gHtml,e.distinctYears+' J.',null);
     }
-    const [year,amount]=item.sales[0];
-    return htmlRow('plot',item.key,L.parcelNo+' '+item.number,areas[item.kg][0]+' · '+L.kg+' '+item.kg,safe(price(amount)),year+(item.sales.length>1?' · +'+(item.sales.length-1):''),null);
+    const [year,amount,,,sqm]=item.sales[0];
+    const sqmSub=sqm>0?' · '+formatSqm(sqm):'';
+    const perHint=(sqm>0 && amount>0 && state.priceMetric==='sqm')?formatPerSqm(amount/sqm):(year+(item.sales.length>1?' · +'+(item.sales.length-1):''));
+    return htmlRow('plot',item.key,L.parcelNo+' '+item.number,areas[item.kg][0]+' · '+L.kg+' '+item.kg+sqmSub,safe(price(amount)),perHint,null);
   }
   function more(){
     const next=list.slice(shown,shown+36);
@@ -754,29 +895,104 @@
     results.insertAdjacentHTML('beforeend',next.map(makeRow).join(''));
   }
   results.onscroll=()=>{if(results.scrollHeight-results.scrollTop-results.clientHeight<240)more();};
-  function title(text,sub,back,extraHtml=''){
+  let shareTimer=0;
+  function buildShareHash(){
+    const p=new URLSearchParams();
+    if(state.key)p.set('p',state.key);
+    else if(state.kg)p.set('kg',String(state.kg));
+    if(state.from!==minYear || state.to!==maxYear)p.set('y',state.from+'-'+state.to);
+    if(state.actorGroup){p.set('ag',String(state.actorGroup));if(state.actorRole!=='buyer')p.set('ar',state.actorRole);}
+    if(state.priceMetric!=='median')p.set('m',state.priceMetric);
+    if(state.viewMode!=='bars')p.set('v',state.viewMode);
+    if(state.lang==='en')p.set('lang','en');
+    const s=p.toString();
+    return s?'#'+s:'';
+  }
+  function syncUrlHash(){
+    try{
+      const h=buildShareHash();
+      const base=location.pathname+location.search;
+      if(location.hash!==h)history.replaceState(null,'',h?base+h:base);
+    }catch(_){}
+  }
+  async function copyShareLink(){
+    const h=buildShareHash();
+    const url=location.href.split('#')[0]+h;
+    syncUrlHash();
+    let ok=false;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      try{await navigator.clipboard.writeText(url);ok=true;}catch(_){}
+    }
+    if(!ok){
+      const ta=document.createElement('textarea');
+      ta.value=url;ta.style.cssText='position:fixed;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);ta.select();
+      try{ok=document.execCommand('copy');}catch(_){}
+      ta.remove();
+    }
+    const btn=get('shareBtn');
+    if(btn && ok){
+      const L=t();
+      btn.classList.add('copied');
+      btn.innerHTML=icon('share')+'<span>'+safe(L.shareCopied)+'</span>';
+      clearTimeout(shareTimer);
+      shareTimer=setTimeout(()=>{
+        const b=get('shareBtn');
+        if(b){b.classList.remove('copied');b.innerHTML=icon('share')+'<span>'+safe(t().shareLink)+'</span>';}
+      },2000);
+    }
+  }
+  function title(text,sub,back,extraHtml='',shareable=false){
     const L=t();
-    heading.innerHTML='<div class="headingline">'+(back?'<button id="back" aria-label="'+safe(L.back)+'">'+icon('next')+'</button>':'')+'<h2>'+safe(text)+'</h2></div><div class="subhead">'+safe(sub)+'</div>'+extraHtml;
+    const shareHtml=shareable?'<button id="shareBtn" type="button" class="share-btn" title="'+safe(L.shareLink)+'">'+icon('share')+'<span>'+safe(L.shareLink)+'</span></button>':'';
+    heading.innerHTML='<div class="headingline">'+(back?'<button id="back" aria-label="'+safe(L.back)+'">'+icon('next')+'</button>':'')+'<h2>'+safe(text)+'</h2>'+shareHtml+'</div><div class="subhead">'+safe(sub)+'</div>'+extraHtml;
     if(back)get('back').onclick=goBack;
+    if(shareable)get('shareBtn').onclick=copyShareLink;
   }
 
   function showDetails(item){
     const L=t();
     const rows=item.sales, max=Math.max(1,...rows.map(r=>r[1]));
-    title(L.parcel+' '+item.number,areas[item.kg][0]+' · '+L.kg+' '+item.kg,true);
+    title(L.parcel+' '+item.number,areas[item.kg][0]+' · '+L.kg+' '+item.kg,true,'',true);
     const addr=formatAddress(state.addressByKey.get(item.key));
     const addrHtml='<div class="addr-card">'+icon('pin')+'<div><strong>'+safe(addr.label)+'</strong>'+(addr.sub?'<small>'+safe(addr.sub)+'</small>':'')+'</div></div>';
     const latest=rows.filter(r=>r[0]===rows[0][0]);
+    const topLatest=latest[0];
+    const latestSqm=topLatest[4]||0;
+    const latestPer=(latestSqm>0 && topLatest[1]>0)?(topLatest[1]/latestSqm):0;
+    const bevSqm=map?map.getCadastreArea(item.key):0;
+    // Detect major discrepancy between historical transaction area (Gst.Fl.) and current BEV polygon (e.g. post-sale subdivision)
+    const refSale=rows.find(r=>(r[4]||0)>0 && r[1]>0)||rows.find(r=>(r[4]||0)>0);
+    const refSqm=refSale?(refSale[4]||0):0;
+    const refPer=(refSale && refSqm>0 && refSale[1]>0)?formatPerSqm(refSale[1]/refSqm):'';
+    let areaAlertHtml='';
+    if(bevSqm>0 && refSqm>0 && Math.abs(refSqm-bevSqm)>=50){
+      if(refSqm/bevSqm>=2.2){
+        areaAlertHtml='<div class="area-alert">'+L.areaMismatch(formatSqm(refSqm),formatSqm(bevSqm),safe(item.number),refPer)+'</div>';
+      }else if(bevSqm/refSqm>=2.2){
+        areaAlertHtml='<div class="area-alert">'+L.areaMismatchLarger(formatSqm(refSqm),formatSqm(bevSqm),safe(item.number),refPer)+'</div>';
+      }
+    }
+    let detailSqmHtml='';
+    if(latest.length===1 && latestSqm>0){
+      detailSqmHtml='<div class="detail-sqm">'+safe(formatSqm(latestSqm)+(latestPer?' · '+formatPerSqm(latestPer):''))+'</div>';
+    }else if(latest.length>1 && latestSqm>0){
+      detailSqmHtml='<div class="detail-sqm">'+safe(price(topLatest[1])+' · '+formatSqm(latestSqm)+(latestPer?' · '+formatPerSqm(latestPer):''))+'</div>';
+    }
+    const cadLineHtml=bevSqm>0?'<div class="detail-cad">'+safe(L.cadastreArea(formatSqm(bevSqm)))+'</div>':'';
     let deltaHtml='';
     if(item.growthPct!==null && item.firstSale && item.lastSale){
       deltaHtml='<span class="delta'+(item.growthPct<0?' neg':'')+'">'+item.firstSale[0]+' → '+item.lastSale[0]+': '+formatPct(item.growthPct)+'</span>';
     }
-    results.innerHTML=addrHtml+
-      '<div class="detail"><div class="small">'+(latest.length>1?L.entriesInYear:L.latestPrice)+rows[0][0]+'</div><div class="price">'+(latest.length>1?latest.length+' '+L.records:price(latest[0][1]))+'</div>'+deltaHtml+'</div>'+
+    results.innerHTML=addrHtml+areaAlertHtml+
+      '<div class="detail"><div class="small">'+(latest.length>1?L.entriesInYear:L.latestPrice)+rows[0][0]+'</div><div class="price">'+(latest.length>1?latest.length+' '+L.records:price(latest[0][1]))+'</div>'+detailSqmHtml+cadLineHtml+deltaHtml+'</div>'+
       '<h3>'+safe(L.pricesInPeriod)+'</h3>'+
-      rows.map(([year,value,buyer,seller])=>{
+      rows.map(([year,value,buyer,seller,sqm])=>{
+        const per=(sqm>0 && value>0)?formatPerSqm(value/sqm):'';
+        const sqmTag=sqm>0?'<span class="sqm-tag">'+safe(formatSqm(sqm)+(per?' · '+per:''))+'</span>':'';
         const actorInfo=(buyer||seller)?'<span class="actor-tag" title="'+safe(L.actors[seller].title+' → '+L.actors[buyer].title)+'">'+safe(L.actors[seller].short+' → '+L.actors[buyer].short)+'</span>':'';
-        return '<div class="observation"><div class="summary"><span>'+year+'</span><strong>'+price(value)+'</strong></div>'+actorInfo+'<div class="bar"><i style="width:'+Math.max(2,100*value/max)+'%;background:'+Atlas.priceColor(value)+'"></i></div></div>';
+        const metaRow=(sqmTag||actorInfo)?'<div class="obs-meta">'+sqmTag+actorInfo+'</div>':'';
+        return '<div class="observation"><div class="summary"><span>'+year+'</span><strong>'+price(value)+'</strong></div>'+metaRow+'<div class="bar"><i style="width:'+Math.max(2,100*value/max)+'%;background:'+Atlas.priceColor(value)+'"></i></div></div>';
       }).join('')+
       '<p class="notice">'+safe(L.detailNotice)+'</p>';
   }
@@ -833,8 +1049,8 @@
       list=state.byArea.get(state.kg)||[];
       const st=state.areaStats.get(state.kg);
       const v=state.priceMetric==='growth'?(state.growthData.byKg.get(state.kg)?.growthPct??null):(st?st[state.priceMetric]:0);
-      const valTxt=state.priceMetric==='growth'?(v!==null?' · '+L.growthShort+' '+formatPct(v):''):(v?' · '+metricLabel()+' '+shortPrice(v):'');
-      title(areas[state.kg][0],L.kg+' '+state.kg+' · '+count(list.length)+' '+L.parcels+valTxt,true);
+      const valTxt=state.priceMetric==='growth'?(v!==null?' · '+L.growthShort+' '+formatPct(v):''):(v?' · '+metricLabel()+' '+(state.priceMetric==='sqm'?shortSqm(v):shortPrice(v)):'');
+      title(areas[state.kg][0],L.kg+' '+state.kg+' · '+count(list.length)+' '+L.parcels+valTxt,true,'',true);
     }else{
       list=names.filter(k=>state.byArea.has(k));
       if(state.priceMetric==='growth'){
@@ -849,6 +1065,7 @@
   function area(kg){
     state.key=null;state.kg=kg;query.value='';liveAddresses=[];street='';
     statsSelectedKg=Atlas.yearStats(state.filteredRows,minYear,maxYear,kg);
+    syncUrlHash();
     renderChart();render();map.goArea(kg);sheet(false);
   }
   function parcel(key,onMap=false){
@@ -857,6 +1074,7 @@
     savedScroll=results.scrollTop;previousQuery=query.value;query.value='';liveAddresses=[];
     state.key=key;state.kg=item.kg;
     statsSelectedKg=Atlas.yearStats(state.filteredRows,minYear,maxYear,item.kg);
+    syncUrlHash();
     renderChart();render();sheet(true);
     map.cancel();map.refresh();
     const loc=map.getLocation(key);
@@ -866,14 +1084,16 @@
   function home(){
     query.value='';liveAddresses=[];state.kg=0;state.key=null;street='';
     statsSelectedKg=null;
+    syncUrlHash();
     renderChart();render();map.home();sheet(false);
   }
   function goBack(){
     if(!state.key){
-      state.kg=0;statsSelectedKg=null;renderChart();render();map.home();return;
+      state.kg=0;statsSelectedKg=null;syncUrlHash();renderChart();render();map.home();return;
     }
     query.value=previousQuery;state.key=null;
     if(state.activeTab!=='areas'){state.kg=0;statsSelectedKg=null;renderChart();}
+    syncUrlHash();
     render();map.cancel();map.refresh();
     while(shown<list.length && shown*66<savedScroll+800)more();
     results.scrollTop=savedScroll;
@@ -972,10 +1192,10 @@
   get('metricPrice').onclick=()=>setChartMode('price');
   get('metricCount').onclick=()=>setChartMode('count');
 
-  // --- Map price metric toggle (Median / Mean / Max / Growth %) ---
+  // --- Map price metric toggle (Median / Mean / Max / €/m² / Growth %) ---
   function setPriceMetric(pm){
     state.priceMetric=pm;
-    for(const [id,key] of [['pmMedian','median'],['pmMean','mean'],['pmMax','max'],['pmGrowth','growth']]){
+    for(const [id,key] of [['pmMedian','median'],['pmMean','mean'],['pmMax','max'],['pmSqm','sqm'],['pmGrowth','growth']]){
       get(id).classList.toggle('active',pm===key);
       get(id).setAttribute('aria-pressed',String(pm===key));
     }
@@ -983,11 +1203,13 @@
     renderChart();
     updateBadge();
     render();
+    syncUrlHash();
     if(map)map.refresh();
   }
   get('pmMedian').onclick=()=>setPriceMetric('median');
   get('pmMean').onclick=()=>setPriceMetric('mean');
   get('pmMax').onclick=()=>setPriceMetric('max');
+  get('pmSqm').onclick=()=>setPriceMetric('sqm');
   get('pmGrowth').onclick=()=>setPriceMetric('growth');
 
   // --- Map view mode toggle (Preistürme vs Flächen) ---
@@ -1059,6 +1281,82 @@
   get('tabRepeat').onclick=()=>setTab('repeat');
   get('tabTop').onclick=()=>setTab('top');
 
+  // --- Map overlay layers menu + lazy loader for city-context bundle ---
+  const CONTEXT_KEYS=new Set(['districts','protected','municipal','bike','poiMarket','poiHospital','poiUni','poiSchool']);
+  const BADGE_KEYS=['ubahn','ubahnPlan','sbahn','tram','bus','districts','protected','municipal','bike','poiMarket','poiHospital','poiUni','poiSchool'];
+  let contextLoadPromise=null;
+  function ensureContextLayers(){
+    if(window.contextLayers)return Promise.resolve(true);
+    if(contextLoadPromise)return contextLoadPromise;
+    const msg=get('layerLoading');
+    msg.textContent=t().layersLoading;msg.hidden=false;
+    contextLoadPromise=new Promise(resolve=>{
+      const s=document.createElement('script');
+      s.src='context.js';
+      s.onload=()=>{
+        msg.hidden=true;
+        if(map){map.ingestContext();map.refresh();}
+        resolve(true);
+      };
+      s.onerror=()=>{
+        msg.textContent=t().layersLoadErr;
+        contextLoadPromise=null;
+        resolve(false);
+      };
+      document.body.appendChild(s);
+    });
+    return contextLoadPromise;
+  }
+  function syncLayersUI(){
+    const menu=get('layerMenu');
+    for(const cb of menu.querySelectorAll('input[data-layer]')){
+      cb.checked=!!state.layers[cb.dataset.layer];
+    }
+    for(const btn of get('poiChips').querySelectorAll('button[data-layer]')){
+      const on=!!state.layers[btn.dataset.layer];
+      btn.classList.toggle('active',on);
+      btn.setAttribute('aria-pressed',String(on));
+    }
+    get('ubahnSub').hidden=!state.layers.ubahn;
+    const activeCount=BADGE_KEYS.filter(k=>k==='ubahnPlan'?(state.layers.ubahn && state.layers.ubahnPlan):state.layers[k]).length;
+    get('layersBadge').textContent=activeCount?String(activeCount):'';
+    get('ubahnYearTag').textContent=(state.layers.ubahn && state.layers.ubahnTimeSync && state.to<maxYear)?('≤ '+state.to):'';
+  }
+  function setLayerMenuOpen(open){
+    get('layerMenu').hidden=!open;
+    get('layersBtn').setAttribute('aria-expanded',String(open));
+  }
+  get('layersBtn').onclick=e=>{
+    e.stopPropagation();
+    setLayerMenuOpen(get('layerMenu').hidden);
+  };
+  get('layerMenu').onclick=e=>e.stopPropagation();
+  document.addEventListener('click',()=>{if(!get('layerMenu').hidden)setLayerMenuOpen(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && !get('layerMenu').hidden)setLayerMenuOpen(false);});
+  for(const cb of get('layerMenu').querySelectorAll('input[data-layer]')){
+    cb.onchange=()=>{
+      const k=cb.dataset.layer;
+      state.layers[k]=cb.checked;
+      if(cb.checked && CONTEXT_KEYS.has(k))ensureContextLayers();
+      syncLayersUI();
+      if(map)map.refresh();
+    };
+  }
+  for(const btn of get('poiChips').querySelectorAll('button[data-layer]')){
+    btn.onclick=()=>{
+      const k=btn.dataset.layer;
+      state.layers[k]=!state.layers[k];
+      if(state.layers[k])ensureContextLayers();
+      syncLayersUI();
+      if(map)map.refresh();
+    };
+  }
+  get('layersReset').onclick=()=>{
+    for(const k of BADGE_KEYS)state.layers[k]=false;
+    syncLayersUI();
+    if(map)map.refresh();
+  };
+
   // --- Language switch (DE / EN) ---
   function setLang(lang){
     if(lang!=='de' && lang!=='en')return;
@@ -1107,9 +1405,57 @@
   get('about').onclick=()=>{get('infoBody').scrollTop=0;get('info').showModal();};
   get('closeInfo').onclick=()=>get('info').close();
 
+  // --- Deep-link restoration (#p=KG:GST or #kg=KG or ?p=... / ?kg=...&gst=...) ---
+  function applyUrlParams(){
+    const raw=location.hash.length>1?location.hash.slice(1):(location.search.length>1?location.search.slice(1):'');
+    if(!raw)return;
+    const p=new URLSearchParams(raw);
+    const lang=p.get('lang');
+    if(lang==='en'||lang==='de'){state.lang=lang;applyLanguage();}
+    const v=p.get('v');
+    if(v==='flat'||v==='bars')setViewMode(v);
+    const m=p.get('m');
+    if(['median','mean','max','sqm','growth'].includes(m))setPriceMetric(m);
+    const ag=Number(p.get('ag')||0), ar=p.get('ar');
+    if(ar==='buyer'||ar==='seller'||ar==='either')setActorRole(ar);
+    if([1,2,3,4].includes(ag)){
+      state.actorGroup=ag;
+      for(const b of get('actorChips').querySelectorAll('button')){
+        const active=Number(b.dataset.g)===state.actorGroup;
+        b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+      }
+      renderActorHint();recomputeActorBase();
+    }
+    const y=p.get('y');
+    if(y && /^\d{4}-\d{4}$/.test(y)){
+      const [ya,yb]=y.split('-').map(Number);
+      setPeriod(ya,yb);
+    }else if(ag){
+      update();
+    }
+    const pKey=p.get('p')||(p.get('kg') && p.get('gst')?(p.get('kg')+':'+p.get('gst')):null);
+    if(pKey){
+      // Ensure shared parcel is visible even if a filter in the URL excluded it
+      if(!state.index.has(pKey) && state.all.has(pKey)){
+        state.actorGroup=0;
+        for(const b of get('actorChips').querySelectorAll('button')){
+          const active=Number(b.dataset.g)===0;
+          b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+        }
+        renderActorHint();recomputeActorBase();
+        setPeriod(minYear,maxYear);
+      }
+      if(state.index.has(pKey)){parcel(pKey,false);return;}
+    }
+    const kgParam=Number(p.get('kg')||0);
+    if(kgParam && areas[kgParam] && state.byArea.has(kgParam)){area(kgParam);}
+  }
+  window.addEventListener('hashchange',applyUrlParams);
+
   recomputeActorBase();
   update();
-  map=createMap(state,{area,parcel,home,count,price,shortPrice,circlePrice,formatPct,resolveAddress,formatAddress,t,metricLabel});
+  map=createMap(state,{area,parcel,home,count,price,shortPrice,circlePrice,formatSqm,formatPerSqm,shortSqm,circleSqm,formatPct,resolveAddress,formatAddress,onCadastreReady:()=>{if(state.key)render();},t,metricLabel});
   applyLanguage();
   sheet(false);
+  applyUrlParams();
 })();

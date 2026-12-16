@@ -2,6 +2,7 @@
 window.Atlas = (() => {
   const WORLD = 2 ** 25, OX = 18300000, OY = 11630000;
   const LOG_MIN = Math.log10(25000), LOG_MAX = Math.log10(15000000);
+  const LOG_SQM_MIN = Math.log10(80), LOG_SQM_MAX = Math.log10(12000);
   const PALETTE = [
     [0.00, [26, 152, 137]],
     [0.32, [68, 178, 130]],
@@ -22,6 +23,25 @@ window.Atlas = (() => {
       WORLD * (0.5 + lon / 360) - OX,
       WORLD * (0.5 - Math.asinh(Math.tan(rad)) / (2 * Math.PI)) - OY,
     ];
+  }
+
+  function polygonAreaM2(rings) {
+    if (!rings || !rings.length) return 0;
+    let signed2 = 0, sumY = 0, countY = 0;
+    for (const r of rings) {
+      const n = r.length;
+      if (n < 6) continue;
+      for (let i = 0; i < n; i += 2) {
+        const j = (i + 2) % n;
+        signed2 += r[i] * r[j + 1] - r[j] * r[i + 1];
+        sumY += r[i + 1];
+        countY++;
+      }
+    }
+    if (!countY) return 0;
+    const [, lat] = toLonLat(0, sumY / countY);
+    const mPerPx = (40075016.68557849 * Math.cos(lat * Math.PI / 180)) / WORLD;
+    return Math.round(Math.abs(signed2) * 0.5 * mPerPx * mPerPx);
   }
 
   function median(values) {
@@ -81,6 +101,22 @@ window.Atlas = (() => {
     return alpha >= 1 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${alpha})`;
   }
 
+  function sqmRatio(val) {
+    if (!(val > 0)) return 0;
+    const t = (Math.log10(val) - LOG_SQM_MIN) / (LOG_SQM_MAX - LOG_SQM_MIN);
+    return Math.max(0, Math.min(1, t));
+  }
+
+  function sqmRgb(val) {
+    if (!(val > 0)) return [124, 141, 145];
+    return rampRgb(sqmRatio(val));
+  }
+
+  function sqmColor(val, alpha = 1) {
+    const [r, g, b] = sqmRgb(val);
+    return alpha >= 1 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${alpha})`;
+  }
+
   function growthRatio(pct) {
     if (pct === null || pct === undefined || Number.isNaN(pct)) return 0;
     if (pct <= 0) return 0.04;
@@ -123,10 +159,10 @@ window.Atlas = (() => {
 
   function yearStats(rows, minYear, maxYear, kgFilter = 0) {
     const len = maxYear - minYear + 1;
-    const buckets = Array.from({length: len}, (_, i) => ({year: minYear + i, count: 0, prices: [], sum: 0, max: 0}));
+    const buckets = Array.from({length: len}, (_, i) => ({year: minYear + i, count: 0, prices: [], sqmPrices: [], sum: 0, max: 0}));
     for (const row of rows) {
       if (kgFilter && row[0] !== kgFilter) continue;
-      const year = row[2], price = row[3];
+      const year = row[2], price = row[3], sqm = row[6] || 0;
       const idx = year - minYear;
       if (idx < 0 || idx >= len) continue;
       const b = buckets[idx];
@@ -135,6 +171,7 @@ window.Atlas = (() => {
         b.prices.push(price);
         b.sum += price;
         if (price > b.max) b.max = price;
+        if (sqm > 0) b.sqmPrices.push(price / sqm);
       }
     }
     return buckets.map(b => ({
@@ -143,6 +180,7 @@ window.Atlas = (() => {
       median: median(b.prices),
       mean: b.prices.length ? b.sum / b.prices.length : 0,
       max: b.max,
+      sqm: median(b.sqmPrices),
       sum: b.sum,
     }));
   }
@@ -151,15 +189,16 @@ window.Atlas = (() => {
     const byKg = new Map();
     for (const entry of index.values()) {
       let s = byKg.get(entry.kg);
-      if (!s) { s = {kg: entry.kg, parcels: 0, txCount: 0, prices: [], max: 0, sum: 0}; byKg.set(entry.kg, s); }
+      if (!s) { s = {kg: entry.kg, parcels: 0, txCount: 0, prices: [], sqmPrices: [], max: 0, sum: 0}; byKg.set(entry.kg, s); }
       s.parcels++;
       for (const sale of entry.sales) {
-        const p = sale[1];
+        const p = sale[1], sqm = sale[4] || 0;
         s.txCount++;
         if (p > 0) {
           s.prices.push(p);
           s.sum += p;
           if (p > s.max) s.max = p;
+          if (sqm > 0) s.sqmPrices.push(p / sqm);
         }
       }
     }
@@ -170,9 +209,11 @@ window.Atlas = (() => {
         parcels: s.parcels,
         txCount: s.txCount,
         prices: s.prices,
+        sqmPrices: s.sqmPrices,
         median: median(s.prices),
         mean: s.prices.length ? s.sum / s.prices.length : 0,
         max: s.max,
+        sqm: median(s.sqmPrices),
         sum: s.sum,
       });
     }
@@ -240,12 +281,12 @@ window.Atlas = (() => {
     const result = new Map();
     for (const row of rows) {
       const kg = row[0], number = row[1], year = row[2], price = row[3];
-      const buyer = row[4] || 0, seller = row[5] || 0;
+      const buyer = row[4] || 0, seller = row[5] || 0, sqm = row[6] || 0;
       if (year < from || year > to) continue;
       const key = kg + ':' + number;
       if (!result.has(key)) result.set(key, {key, kg, number, sales: [], maxPrice: 0});
       const entry = result.get(key);
-      entry.sales.push([year, price, buyer, seller]);
+      entry.sales.push([year, price, buyer, seller, sqm]);
       if (price > entry.maxPrice) entry.maxPrice = price;
     }
     for (const [key, parcel] of result) {
@@ -287,7 +328,7 @@ window.Atlas = (() => {
     const deals = [];
     for (const entry of idx.values()) {
       for (const s of entry.sales) {
-        if (s[1] > 0) deals.push({kind: 'deal', key: entry.key, kg: entry.kg, number: entry.number, year: s[0], price: s[1], buyer: s[2] || 0, seller: s[3] || 0});
+        if (s[1] > 0) deals.push({kind: 'deal', key: entry.key, kg: entry.kg, number: entry.number, year: s[0], price: s[1], buyer: s[2] || 0, seller: s[3] || 0, sqm: s[4] || 0});
       }
     }
     deals.sort((a, b) => b.price - a.price || b.year - a.year);
@@ -394,9 +435,10 @@ window.Atlas = (() => {
 
   return {
     index,inside,decode,
-    toLonLat,fromLonLat,
+    toLonLat,fromLonLat,polygonAreaM2,
     median,mean,statValue,
     priceRatio,priceRgb,priceColor,
+    sqmRatio,sqmRgb,sqmColor,
     growthRatio,growthRgb,growthColor,
     matchesActor,filterRows,
     yearRange,yearStats,areaStats,

@@ -21,19 +21,56 @@
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7m5 7V5m5 15v-11"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
 </defs></svg>
 <main>
 <section id="mapPane" aria-label="Stadtplan">
 <canvas id="map" tabindex="0" aria-label="Wien"></canvas>
 <div id="mapControls">
+<div class="controls-row">
 <div id="mapMode" class="pill-group" role="group" aria-label="Kartendarstellung">
 <button id="modeBars" class="active" aria-pressed="true"><svg><use href="#i-bars"/></svg><span id="lblModeBars">Preistürme</span></button>
 <button id="modeFlat" aria-pressed="false"><span id="lblModeFlat">Flächen</span></button>
+</div>
+<div class="layers-wrap">
+<button id="layersBtn" class="layers-btn" aria-expanded="false" aria-controls="layerMenu"><svg><use href="#i-layers"/></svg><span id="lblLayersBtn">Ebenen</span><em id="layersBadge">1</em></button>
+<div id="layerMenu" hidden role="region" aria-label="Kartenebenen">
+<div class="layer-menu-head"><strong id="lblLayersTitle">Kartenebenen</strong><button id="layersReset" type="button" class="link-btn">Alle aus</button></div>
+<div class="layer-sec-title" id="lblSecTransit">Öffis</div>
+<div class="layer-list">
+<label class="layer-opt"><input type="checkbox" data-layer="ubahn" checked><span class="sw sw-ubahn"></span><span class="layer-lbl" data-i18n="lyrUbahn">U-Bahn (U1–U6)</span><small id="ubahnYearTag"></small></label>
+<div class="layer-sub" id="ubahnSub">
+<label class="layer-opt mini"><input type="checkbox" data-layer="ubahnTimeSync" checked><span class="layer-lbl" data-i18n="lyrUbahnSync">Mit Zeitreise wachsen (ab 1973)</span></label>
+<label class="layer-opt mini"><input type="checkbox" data-layer="ubahnPlan"><span class="sw sw-u5"></span><span class="layer-lbl" data-i18n="lyrUbahnPlan">U2 / U5 Ausbau (Planung)</span></label>
+</div>
+<label class="layer-opt"><input type="checkbox" data-layer="sbahn"><span class="sw sw-sbahn"></span><span class="layer-lbl" data-i18n="lyrSbahn">S-Bahn &amp; Regionalbahn</span></label>
+<label class="layer-opt"><input type="checkbox" data-layer="tram"><span class="sw sw-tram"></span><span class="layer-lbl" data-i18n="lyrTram">Straßenbahn &amp; Badner Bahn</span></label>
+<label class="layer-opt"><input type="checkbox" data-layer="bus"><span class="sw sw-bus"></span><span class="layer-lbl" data-i18n="lyrBus">Stadtbus</span></label>
+</div>
+<div class="layer-sec-title" id="lblSecContext">Stadt &amp; Umfeld</div>
+<div class="layer-list">
+<label class="layer-opt"><input type="checkbox" data-layer="districts"><span class="sw sw-bez"></span><span class="layer-lbl" data-i18n="lyrDistricts">Bezirksgrenzen (1.–23.)</span></label>
+<label class="layer-opt"><input type="checkbox" data-layer="protected"><span class="sw sw-schutz"></span><span class="layer-lbl" data-i18n="lyrProtected">Schutzzonen</span></label>
+<label class="layer-opt"><input type="checkbox" data-layer="municipal"><span class="sw sw-gem"></span><span class="layer-lbl" data-i18n="lyrMunicipal">Gemeindebauten</span></label>
+<label class="layer-opt"><input type="checkbox" data-layer="bike"><span class="sw sw-bike"></span><span class="layer-lbl" data-i18n="lyrBike">Radwegenetz</span></label>
+</div>
+<div class="layer-sec-title" id="lblSecPois">Wichtige Orte</div>
+<div class="poi-chips" id="poiChips">
+<button type="button" data-layer="poiMarket" aria-pressed="false"><span class="dot dot-market"></span><span data-i18n="lyrMarket">Märkte</span></button>
+<button type="button" data-layer="poiHospital" aria-pressed="false"><span class="dot dot-hosp"></span><span data-i18n="lyrHospital">Spitäler</span></button>
+<button type="button" data-layer="poiUni" aria-pressed="false"><span class="dot dot-uni"></span><span data-i18n="lyrUni">Unis</span></button>
+<button type="button" data-layer="poiSchool" aria-pressed="false"><span class="dot dot-school"></span><span data-i18n="lyrSchool">Schulen</span></button>
+</div>
+<div id="layerLoading" class="layer-loading" hidden></div>
+</div>
+</div>
 </div>
 <div id="priceMetric" class="pill-group" role="group" aria-label="Karten-Kennzahl">
 <button id="pmMedian" class="active" aria-pressed="true">Median</button>
 <button id="pmMean" aria-pressed="false">Ø</button>
 <button id="pmMax" aria-pressed="false">Max</button>
+<button id="pmSqm" aria-pressed="false">€/m²</button>
 <button id="pmGrowth" aria-pressed="false">Anstieg %</button>
 </div>
 </div>
@@ -133,5 +170,5 @@
 <div class="dialog-head"><h2 id="actorDialogTitle">Beteiligte (Käufer &amp; Verkäufer)</h2><button id="closeActorDialog" class="dialog-close" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
 <div class="dialog-body" id="actorDialogBody"></div>
 </dialog>
-<script src="prices.js"></script><script src="areas.js"></script><script src="streets.js"></script><script src="layers.js"></script><script src="core.js"></script><script src="map.js"></script><script src="app.js"></script>
+<script src="prices.js"></script><script src="areas.js"></script><script src="streets.js"></script><script src="layers.js"></script><script src="transit.js"></script><script src="core.js"></script><script src="map.js"></script><script src="app.js"></script>
 </body></html>

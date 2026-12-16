@@ -42,9 +42,18 @@ Then open `http://localhost:8000`.
 
 - **Map views & metrics:** Switch between 2.5D **Price towers** (`Preistürme`)
   and **Parcels / Circles** (`Flächen`) as well as **Median**, **Average (`Ø`)**,
-  **Maximum (`Max`)**, and **Price growth % (`Anstieg %`)**. In overview circles,
-  the selected metric is shown prominently alongside the parcel count; zooming
-  in loads individual parcel boundaries.
+  **Maximum (`Max`)**, **Median €/m²**, and **Price growth % (`Anstieg %`)**. In
+  overview circles, the selected metric is shown prominently alongside the parcel
+  count; zooming in loads individual parcel boundaries.
+- **Land area (`m²` & `€/m²`) & subdivision hints:** Every transaction shows the
+  recorded land area (`Gst.Fl.`) and derived price per square meter (`€/m²`). In
+  the parcel detail card, the historical transaction area is also compared to
+  the current BEV cadastre polygon area — highlighting cases where a parcel was
+  later subdivided or where a sale covered multiple plots.
+- **Shareable links (`Teilen` / `Share`):** Every parcel and cadastral district
+  has a one-click **Share** button that copies a direct URL (e.g.
+  `#p=1213:457/1`), preserving active filters and zooming straight to that plot
+  when opened.
 - **Time travel (`Zeitreise`):** An interactive yearly bar chart (prices or
   transaction counts, with a dashed Vienna reference line when viewing a single
   cadastral district), a dual year slider, and animated playback (`Single year`,
@@ -74,17 +83,31 @@ Then open `http://localhost:8000`.
   vector tiles (`kataster.bev.gv.at`), and current street addresses for selected
   parcels are resolved client-side via the public City of Vienna OGD Address
   Service (`data.wien.gv.at`).
+- **Map layers (`Ebenen` / `Layers`):** Compact toggle menu on the map with
+  official City of Vienna OGD layers (CC BY 4.0):
+  - **Public transit (`Öffis`):** **U-Bahn** (`U1–U6`, enabled by default and
+    synchronized with Time Travel using official opening years from 1973
+    onward, plus optional planned **U2 / U5** extension), **S-Bahn**,
+    **Tram & Badner Bahn**, and **City bus** (lines & stops with hover tooltips).
+  - **City context (`Stadt & Umfeld`):** **District borders (1st–23rd)**,
+    **Heritage protection zones (`Schutzzonen`)**, **Municipal housing
+    (`Gemeindebauten`)** with building name, construction year and unit count on
+    hover, **Cycling network (`Radwegenetz`)**, and **Points of interest**
+    (Markets, Hospitals, Universities, Schools). These optional city layers are
+    lazy-loaded on demand from `website/dist/context.js`.
 
 ### Website data, privacy & tests
 
-- `website/dist/prices.js` stores strictly `[KG.Code, Gst., Kaufjahr, Kaufpreis EUR, buyerGroup, sellerGroup]`
+- `website/dist/prices.js` stores strictly `[KG.Code, Gst., Kaufjahr, Kaufpreis EUR, buyerGroup, sellerGroup, areaSqm]`
   — the four public fields plus the two coarse non-personal category integers
-  (`0`–`4`). It contains **no** names, stored street addresses, exact dates, or
-  `EZ`/`TZ` identifiers, and is verified 1-to-1 against `data/public/kaufpreise.csv`.
+  (`0`–`4`) and rounded recorded land area in m² (`Gst.Fl.`). It contains **no**
+  names, stored street addresses, exact dates, or `EZ`/`TZ` identifiers, and is
+  verified 1-to-1 against `data/public/kaufpreise.csv`.
 - Regenerate `website/dist/prices.js` and run the website tests with:
 
 ```sh
 python website/scripts/prices.py
+python website/scripts/overlays.py   # optional: refreshes transit.js & context.js from data.wien.gv.at
 (cd website && node --test tests/core.test.js && python3 -m unittest discover -s tests)
 ```
 
@@ -94,9 +117,9 @@ python website/scripts/prices.py
 - **Map sources & licenses:** Basemap (`website/dist/{areas,streets,layers}.js`)
   © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
   (ODbL 1.0, bundled for offline use); parcel boundaries ©
-  [BEV](https://kataster.bev.gv.at/) (CC BY 4.0); live address lookup via
-  City of Vienna OGD Address Service ([data.wien.gv.at](https://data.wien.gv.at/),
-  CC BY 4.0).
+  [BEV](https://kataster.bev.gv.at/) (CC BY 4.0); transit, city-context
+  overlays (`website/dist/{transit,context}.js`), and live address lookup via
+  City of Vienna OGD ([data.wien.gv.at](https://data.wien.gv.at/), CC BY 4.0).
 
 ## Quick start (CLI)
 

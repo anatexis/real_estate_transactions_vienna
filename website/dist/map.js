@@ -4,10 +4,12 @@ function createMap(state, actions) {
   const get=id=>document.getElementById(id);
   const el=get('map'), ctx=el.getContext('2d'), tip=get('tip');
   const OX=18300000, OY=11630000, parcelZoom=14.55;
-  const tiles=new Map(), locations=new Map(), queue=[];
+  const tiles=new Map(), locations=new Map(), cadastrePieces=new Map(), queue=[];
   let active=0, w=0,h=0,ratio=1, cx=3050,cy=4950,zoom=12, scale=1;
-  let markers=[], visible=[], visibleTowers=[], boxes=[], focus=null, hover='', frame=0, wait=0, looking=0;
+  let markers=[], visible=[], visibleTowers=[], overlayHits=[], boxes=[], focus=null, hover='', frame=0, wait=0, looking=0;
   let wanted=[], moved=false;
+  const UBAHN_COL={1:'#e20a16',2:'#a862a4',3:'#ee7d00',4:'#009640',5:'#00a6a0',6:'#9d6930'};
+  let tr=null, cxData=null, ubahnStopCache={cutoff:-1,list:[]};
   const roadLabels=Object.entries(streets).sort((a,b)=>b[1][5]-a[1][5] || b[1][0]-a[1][0]);
   const fit=()=>Math.max(11.25,Math.min(13.5,17+Math.log2(Math.max(w/23800,h/19900))));
   const sx=x=>(x-cx)*scale+w/2, sy=y=>(y-cy)*scale+h/2;
@@ -29,6 +31,288 @@ function createMap(state, actions) {
       const lines=+key>=8 ? item : [item];
       return {lines,box:bounds(lines)};
     });
+  }
+  function ingestTransit(){
+    if(!window.transit || tr)return;
+    const raw=window.transit;
+    tr={
+      ubahnLines:(raw.ubahnLines||[]).map(([line,year,pts])=>({line,year,pts,box:bounds([pts])})),
+      ubahnStops:raw.ubahnStops||[],
+      ubahnPlan:(raw.ubahnPlan||[]).map(([line,name,phase,pts])=>({line,name,phase,pts,box:bounds([pts])})),
+      sbahnLines:(raw.sbahnLines||[]).map(pts=>({pts,box:bounds([pts])})),
+      sbahnStops:raw.sbahnStops||[],
+      tramLines:(raw.tramLines||[]).map(([kind,pts])=>({kind,pts,box:bounds([pts])})),
+      tramStops:raw.tramStops||[],
+      busLines:(raw.busLines||[]).map(pts=>({pts,box:bounds([pts])})),
+      busStops:raw.busStops||[]
+    };
+  }
+  function ingestContext(){
+    if(!window.contextLayers || cxData)return;
+    const raw=window.contextLayers;
+    cxData={
+      districts:(raw.districts||[]).map(([nr,name,lx,ly,rings])=>({nr,name,lx,ly,rings,box:bounds(rings)})),
+      protected:(raw.protected||[]).map(([name,rings])=>({name,rings,box:bounds(rings)})),
+      municipal:(raw.municipal||[]).map(([name,year,units,rings])=>({name,year,units,rings,box:bounds(rings)})),
+      bike:(raw.bike||[]).map(([kind,pts])=>({kind,pts,box:bounds([pts])})),
+      pois:raw.pois||{school:[],uni:[],hospital:[],market:[]}
+    };
+  }
+  ingestTransit();
+  ingestContext();
+  function activeUbahnStations(cutoff){
+    if(!tr)return [];
+    if(ubahnStopCache.cutoff===cutoff)return ubahnStopCache.list;
+    const byName=new Map();
+    for(const [x,y,line,year,name] of tr.ubahnStops){
+      if(year>cutoff)continue;
+      let list=byName.get(name);
+      if(!list){list=[];byName.set(name,list);}
+      let st=list.find(g=>Math.hypot(g.sx/g.n-x,g.sy/g.n-y)<260);
+      if(!st){st={name,sx:0,sy:0,n:0,lines:[],years:{},minYear:year};list.push(st);}
+      st.sx+=x;st.sy+=y;st.n++;
+      if(!st.lines.includes(line))st.lines.push(line);
+      st.years[line]=Math.min(st.years[line]||9999,year);
+      if(year<st.minYear)st.minYear=year;
+    }
+    const merged=[];
+    for(const list of byName.values()){
+      for(const st of list){
+        st.lines.sort((a,b)=>a-b);
+        merged.push({x:st.sx/st.n,y:st.sy/st.n,name:st.name,lines:st.lines,years:st.years,minYear:st.minYear});
+      }
+    }
+    // Sort interchanges first so label collision gives them priority
+    merged.sort((a,b)=>b.lines.length-a.lines.length || a.minYear-b.minYear);
+    ubahnStopCache={cutoff,list:merged};
+    return merged;
+  }
+  function strokePolyline(pts){
+    ctx.moveTo(sx(pts[0]),sy(pts[1]));
+    for(let j=2;j<pts.length;j+=2)ctx.lineTo(sx(pts[j]),sy(pts[j+1]));
+  }
+  function drawOverlaysUnder(){
+    const ly=state.layers||{};
+    if(cxData){
+      if(ly.protected){
+        ctx.save();
+        ctx.fillStyle='rgba(142,68,173,0.14)';
+        ctx.strokeStyle='rgba(125,60,152,0.72)';
+        ctx.lineWidth=zoom>=14?1.6:1.1;
+        ctx.setLineDash([3,3]);
+        for(const f of cxData.protected){
+          if(!intersects(f.box))continue;
+          ctx.beginPath();path(f.rings);ctx.fill('evenodd');ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if(ly.municipal){
+        ctx.save();
+        ctx.fillStyle='rgba(211,84,65,0.22)';
+        ctx.strokeStyle='rgba(184,66,50,0.82)';
+        ctx.lineWidth=zoom>=14.5?1.5:1;
+        for(const f of cxData.municipal){
+          if(!intersects(f.box))continue;
+          ctx.beginPath();path(f.rings);ctx.fill('evenodd');ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if(ly.districts){
+        ctx.save();
+        ctx.strokeStyle='rgba(59,66,112,0.82)';
+        ctx.lineWidth=zoom>=14?2.6:2;
+        ctx.setLineDash([7,5]);
+        for(const d of cxData.districts){
+          if(!intersects(d.box))continue;
+          ctx.beginPath();path(d.rings);ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if(ly.bike){
+        ctx.save();
+        if(zoom>=12.8){
+          ctx.beginPath();
+          for(const b of cxData.bike)if(b.kind===0 && intersects(b.box))strokePolyline(b.pts);
+          ctx.strokeStyle='rgba(38,166,154,0.65)';ctx.lineWidth=zoom>=14.5?1.7:1.1;ctx.stroke();
+        }
+        ctx.beginPath();
+        for(const b of cxData.bike)if(b.kind===1 && intersects(b.box))strokePolyline(b.pts);
+        ctx.strokeStyle='rgba(0,137,123,0.86)';ctx.lineWidth=zoom>=14.5?2.5:1.6;ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if(!tr)return;
+    if(ly.bus){
+      ctx.save();ctx.beginPath();
+      for(const s of tr.busLines)if(intersects(s.box))strokePolyline(s.pts);
+      ctx.strokeStyle=zoom>=13.5?'rgba(59,109,140,0.68)':'rgba(59,109,140,0.45)';
+      ctx.lineWidth=zoom>=14.5?2.1:zoom>=13?1.5:1.05;
+      ctx.stroke();ctx.restore();
+    }
+    if(ly.tram){
+      ctx.save();
+      ctx.beginPath();
+      for(const s of tr.tramLines)if(s.kind===1 && intersects(s.box))strokePolyline(s.pts);
+      ctx.strokeStyle='rgba(200,16,46,0.76)';ctx.lineWidth=zoom>=14.5?2.5:zoom>=13?1.9:1.35;ctx.stroke();
+      ctx.beginPath();
+      for(const s of tr.tramLines)if(s.kind===6 && intersects(s.box))strokePolyline(s.pts);
+      ctx.strokeStyle='rgba(0,82,155,0.85)';ctx.lineWidth=zoom>=14.5?2.8:2;ctx.stroke();
+      ctx.restore();
+    }
+    if(ly.sbahn){
+      ctx.save();ctx.beginPath();
+      for(const s of tr.sbahnLines)if(intersects(s.box))strokePolyline(s.pts);
+      const sw=zoom>=14.5?3.3:zoom>=13?2.6:2;
+      ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.lineWidth=sw+2.2;ctx.stroke();
+      ctx.strokeStyle='#0065b3';ctx.lineWidth=sw;ctx.stroke();
+      ctx.restore();
+    }
+    if(ly.ubahn){
+      const cutoff=ly.ubahnTimeSync?state.to:9999;
+      const uw=zoom>=14.5?4.4:zoom>=13?3.6:2.8;
+      ctx.save();
+      for(const lineNum of [1,2,3,4,6]){
+        ctx.beginPath();
+        let any=false;
+        for(const s of tr.ubahnLines){
+          if(s.line!==lineNum || s.year>cutoff || !intersects(s.box))continue;
+          strokePolyline(s.pts);any=true;
+        }
+        if(!any)continue;
+        ctx.strokeStyle='rgba(255,255,255,0.92)';ctx.lineWidth=uw+2.6;ctx.stroke();
+        ctx.strokeStyle=UBAHN_COL[lineNum];ctx.lineWidth=uw;ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(ly.ubahn && ly.ubahnPlan){
+      const uw=zoom>=14.5?3.8:2.8;
+      ctx.save();
+      for(const s of tr.ubahnPlan){
+        if(!intersects(s.box))continue;
+        ctx.beginPath();strokePolyline(s.pts);
+        ctx.setLineDash([]);ctx.strokeStyle='rgba(255,255,255,0.82)';ctx.lineWidth=uw+2.2;ctx.stroke();
+        ctx.setLineDash([7,6]);ctx.strokeStyle=UBAHN_COL[s.line]||'#00a6a0';ctx.lineWidth=uw;ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  function drawOverlaysOver(){
+    const ly=state.layers||{};
+    if(tr){
+      if(ly.bus && zoom>=14.6){
+        const r=zoom>=16?4:3.1;
+        ctx.save();
+        for(const [x,y,name,lines] of tr.busStops){
+          const px=sx(x),py=sy(y);
+          if(px<-10||py<-10||px>w+10||py>h+10)continue;
+          ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);
+          ctx.fillStyle='#3b6d8c';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
+          overlayHits.push({x:px,y:py,r:r+3,kind:'bus',name,lines});
+          if(zoom>=16.3)label(name,px,py-r-7,'10.5px','#36586e');
+        }
+        ctx.restore();
+      }
+      if(ly.tram && zoom>=13.8){
+        const r=zoom>=15.5?4.5:3.4;
+        ctx.save();
+        for(const [x,y,name,lines] of tr.tramStops){
+          const px=sx(x),py=sy(y);
+          if(px<-10||py<-10||px>w+10||py>h+10)continue;
+          ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);
+          ctx.fillStyle='#c8102e';ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='#fff';ctx.stroke();
+          overlayHits.push({x:px,y:py,r:r+3,kind:'tram',name,lines});
+          if(zoom>=15.6)label(name,px,py-r-7,'11px','#8f182a');
+        }
+        ctx.restore();
+      }
+      if(ly.sbahn && zoom>=11.6){
+        const r=zoom>=14?6.8:5.2;
+        const vis=[];
+        ctx.save();
+        for(const [x,y,name,lines] of tr.sbahnStops){
+          const px=sx(x),py=sy(y);
+          if(px<-12||py<-12||px>w+12||py>h+12)continue;
+          ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);
+          ctx.fillStyle='#0065b3';ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle='#fff';ctx.stroke();
+          if(r>=5.2){
+            ctx.fillStyle='#fff';ctx.font='bold '+(r>=6.5?9:7.5)+'px Lato, sans-serif';
+            ctx.fillText('S',px,py+0.5);
+          }
+          overlayHits.push({x:px,y:py,r:r+3,kind:'sbahn',name,lines});
+          vis.push([name,px,py]);
+        }
+        ctx.restore();
+        if(zoom>=12.5)for(const [name,px,py] of vis)label(name,px,py-r-8,'bold 11px','#004982');
+      }
+      if(ly.ubahn){
+        const cutoff=ly.ubahnTimeSync?state.to:9999;
+        const stops=activeUbahnStations(cutoff);
+        const vis=[];
+        ctx.save();
+        for(const st of stops){
+          const px=sx(st.x),py=sy(st.y);
+          if(px<-12||py<-12||px>w+12||py>h+12)continue;
+          const multi=st.lines.length>1;
+          const r=multi?(zoom>=14?7.2:5.5):(zoom>=14?5.6:4.1);
+          if(multi){
+            ctx.beginPath();ctx.arc(px,py,r+1.5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+            const step=(Math.PI*2)/st.lines.length;
+            for(let i=0;i<st.lines.length;i++){
+              ctx.beginPath();ctx.moveTo(px,py);
+              ctx.arc(px,py,r,-Math.PI/2+i*step,-Math.PI/2+(i+1)*step);
+              ctx.closePath();ctx.fillStyle=UBAHN_COL[st.lines[i]]||'#132f36';ctx.fill();
+            }
+            ctx.beginPath();ctx.arc(px,py,r*0.38,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+            ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.lineWidth=1.4;ctx.strokeStyle='#132f36';ctx.stroke();
+          }else{
+            ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);
+            ctx.fillStyle=UBAHN_COL[st.lines[0]]||'#132f36';ctx.fill();
+            ctx.lineWidth=1.8;ctx.strokeStyle='#fff';ctx.stroke();
+          }
+          overlayHits.push({x:px,y:py,r:r+4,kind:'ubahn',name:st.name,lines:st.lines,years:st.years,minYear:st.minYear});
+          vis.push([st.name,px,py,r,multi]);
+        }
+        ctx.restore();
+        for(const [name,px,py,r,multi] of vis){
+          if(zoom>=(multi?12.2:13.0))label(name,px,py-r-8,(multi?'bold 11.5px':'bold 10.5px'),'#132f36');
+        }
+      }
+    }
+    if(cxData){
+      const poiSpecs=[
+        ['poiMarket','market','#d97706',0,12.5],
+        ['poiHospital','hospital','#dc2626',0,12.5],
+        ['poiUni','uni','#4f46e5',11.8,13.5],
+        ['poiSchool','school','#0284c7',13.4,15.2]
+      ];
+      for(const [flag,pkey,col,minZ,lblZ] of poiSpecs){
+        if(!ly[flag] || zoom<minZ)continue;
+        const pts=cxData.pois[pkey]||[];
+        const r=pkey==='hospital'||pkey==='market'?(zoom>=14?6.8:5.4):(zoom>=14.5?5.2:4);
+        ctx.save();
+        for(const [x,y,name,sub] of pts){
+          const px=sx(x),py=sy(y);
+          if(px<-12||py<-12||px>w+12||py>h+12)continue;
+          ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);
+          ctx.fillStyle=col;ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle='#fff';ctx.stroke();
+          if(pkey==='hospital'){
+            const s=r*0.52;
+            ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px+s,py);ctx.moveTo(px,py-s);ctx.lineTo(px,py+s);
+            ctx.strokeStyle='#fff';ctx.lineWidth=1.7;ctx.stroke();
+          }
+          overlayHits.push({x:px,y:py,r:r+3.5,kind:pkey,name,sub});
+          if(zoom>=lblZ)label(name,px,py-r-8,'bold 10.5px',col);
+        }
+        ctx.restore();
+      }
+      if(ly.districts && zoom<15.6){
+        for(const d of cxData.districts){
+          if(!intersects(d.box))continue;
+          const px=sx(d.lx),py=sy(d.ly);
+          label(d.nr+'. '+d.name,px,py,'bold 12.5px','#2f3660');
+        }
+      }
+    }
   }
   function intersects(box) {
     return sx(box[0])<w+10 && sx(box[2])>-10 && sy(box[1])<h+10 && sy(box[3])>-10;
@@ -122,13 +406,14 @@ function createMap(state, actions) {
   function drawOverview() {
     const groups=[];
     const isGrowth=state.priceMetric==='growth';
+    const isSqm=state.priceMetric==='sqm';
     const clusterDist=state.viewMode==='bars'?54:66;
     for(const [kg,items] of state.byArea){
       const [x,y]=areas[kg][1], px=sx(x),py=sy(y);
       if(px<-20||py<-20||px>w+20||py>h+20) continue;
       let group=groups.find(g=>Math.hypot(g.x-px,g.y-py)<clusterDist);
       if(!group) {
-        group={x:px,y:py,count:0,txCount:0,ids:[],prices:[],sum:0,max:0,earlyPrices:[],latePrices:[]};
+        group={x:px,y:py,count:0,txCount:0,ids:[],prices:[],sqmPrices:[],sum:0,max:0,earlyPrices:[],latePrices:[]};
         groups.push(group);
       }
       group.ids.push(kg);
@@ -139,6 +424,7 @@ function createMap(state, actions) {
         group.sum+=st.sum;
         if(st.max>group.max)group.max=st.max;
         for(let i=0;i<st.prices.length;i++)group.prices.push(st.prices[i]);
+        if(st.sqmPrices)for(let i=0;i<st.sqmPrices.length;i++)group.sqmPrices.push(st.sqmPrices[i]);
       }
       if(isGrowth){
         const gd=state.growthData.byKg.get(kg);
@@ -151,6 +437,7 @@ function createMap(state, actions) {
     for(const g of groups){
       g.median=Atlas.median(g.prices);
       g.mean=g.prices.length?g.sum/g.prices.length:0;
+      g.sqm=Atlas.median(g.sqmPrices);
       if(isGrowth && g.earlyPrices.length>=3 && g.latePrices.length>=3){
         g.earlyMed=Atlas.median(g.earlyPrices);
         g.lateMed=Atlas.median(g.latePrices);
@@ -167,14 +454,18 @@ function createMap(state, actions) {
       markers=ordered;
       for(const m of ordered){
         const selected=m.ids.includes(state.kg), hot=hover===m;
-        const ratioVal=isGrowth?Atlas.growthRatio(m.growthPct):Atlas.priceRatio(m.value);
+        const ratioVal=isGrowth?Atlas.growthRatio(m.growthPct):isSqm?Atlas.sqmRatio(m.value):Atlas.priceRatio(m.value);
         const bh=Math.round(14+ratioVal*78)+(hot?6:0);
         const bw=Math.round(12+Math.min(10,Math.sqrt(m.count)/5));
-        const rgb=isGrowth?Atlas.growthRgb(m.growthPct):Atlas.priceRgb(m.value);
+        const rgb=isGrowth?Atlas.growthRgb(m.growthPct):isSqm?Atlas.sqmRgb(m.value):Atlas.priceRgb(m.value);
         m.hitBox=drawTower(m.x,m.y,bw,bh,rgb,hot||selected);
         m.r=bw;
         boxes.push([m.x,m.y-bh/2,bw+8,bh+8]);
-        const lbl=isGrowth?(m.growthPct!==null?actions.formatPct(m.growthPct):''):(m.value>0?actions.shortPrice(m.value):'');
+        const lbl=isGrowth
+          ?(m.growthPct!==null?actions.formatPct(m.growthPct):'')
+          :isSqm
+            ?(m.value>0?actions.shortSqm(m.value):'')
+            :(m.value>0?actions.shortPrice(m.value):'');
         if(lbl)label(lbl,m.x+3,m.hitBox.topY-9,'bold 11.5px',hot||selected?'#003e39':'#132f36');
       }
       for(const m of groups.slice().sort((a,b)=>b.count-a.count)){
@@ -186,14 +477,16 @@ function createMap(state, actions) {
         const r=24+Math.min(13,Math.sqrt(m.count)/3.4)+(hot?3.5:0);
         m.r=r;m.hitBox=null;
         boxes.push([m.x,m.y,2*r+6,2*r+6]);
-        const col=isGrowth?Atlas.growthColor(m.growthPct):Atlas.priceColor(m.value);
+        const col=isGrowth?Atlas.growthColor(m.growthPct):isSqm?Atlas.sqmColor(m.value):Atlas.priceColor(m.value);
         ctx.save();ctx.beginPath();ctx.arc(m.x,m.y,r,0,Math.PI*2);
         ctx.shadowBlur=9;ctx.shadowOffsetY=3;ctx.shadowColor='#172d3955';
         ctx.fillStyle=hot||selected?'#123b40':col;ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
         ctx.lineWidth=3;ctx.strokeStyle='white';ctx.stroke();ctx.fillStyle='white';
         const mainTxt=isGrowth
           ?(m.growthPct!==null?actions.formatPct(m.growthPct).replace(' %','%'):'–')
-          :actions.circlePrice(m.value);
+          :isSqm
+            ?actions.circleSqm(m.value)
+            :actions.circlePrice(m.value);
         const subTxt=actions.count(m.count)+'×';
         ctx.font='bold '+(mainTxt.length>=7?9.5:mainTxt.length>=6?10.5:mainTxt.length>=5?11.5:13)+'px Lato, sans-serif';
         ctx.fillText(mainTxt,m.x,m.y-5);
@@ -211,6 +504,10 @@ function createMap(state, actions) {
   function parcelValue(item){
     if(!item || !item.sales.length)return 0;
     if(state.priceMetric==='growth')return item.growthPct;
+    if(state.priceMetric==='sqm'){
+      const vals=item.sales.filter(s=>s[1]>0 && s[4]>0).map(s=>s[1]/s[4]);
+      return vals.length?Atlas.median(vals):0;
+    }
     if(item.sales.length===1)return item.sales[0][1];
     return Atlas.statValue(item.sales.map(s=>s[1]),state.priceMetric);
   }
@@ -219,6 +516,7 @@ function createMap(state, actions) {
     let selected=[];
     const seenKeys=new Set();
     const isGrowth=state.priceMetric==='growth';
+    const isSqm=state.priceMetric==='sqm';
     for(const id of wanted){
       const tile=tiles.get(id);
       if(!tile || !tile.shapes || !intersects(tile.box)) continue;
@@ -238,7 +536,9 @@ function createMap(state, actions) {
             ?'#006a60dc'
             :isGrowth
               ?(hasGrowth?Atlas.growthColor(val,state.viewMode==='bars'?0.64:0.82):'rgba(124,141,145,0.28)')
-              :Atlas.priceColor(val,state.viewMode==='bars'?0.56:0.78);
+              :isSqm
+                ?Atlas.sqmColor(val,state.viewMode==='bars'?0.56:0.78)
+                :Atlas.priceColor(val,state.viewMode==='bars'?0.56:0.78);
           ctx.fillStyle=fillCol;
           ctx.fill('evenodd');
           if(highlight)selected.push(f);
@@ -251,7 +551,7 @@ function createMap(state, actions) {
           }
           const isTiny=(f.box[2]-f.box[0])*scale<12 && (f.box[3]-f.box[1])*scale<12;
           ctx.lineWidth=highlight?3.8:isTiny?3.2:hasGrowth?2.5:2.2;
-          ctx.strokeStyle=highlight?'#003e39':isGrowth?(hasGrowth?Atlas.growthColor(val,0.98):'#6d7c7e80'):Atlas.priceColor(val,0.98);
+          ctx.strokeStyle=highlight?'#003e39':isGrowth?(hasGrowth?Atlas.growthColor(val,0.98):'#6d7c7e80'):isSqm?Atlas.sqmColor(val,0.98):Atlas.priceColor(val,0.98);
         }else{
           ctx.lineWidth=.7;
           ctx.strokeStyle='#5c696857';
@@ -272,13 +572,17 @@ function createMap(state, actions) {
       const bw=Math.max(5,Math.min(11,Math.round((zoom-13.9)*2.4)));
       const drawn=[];
       for(const t of list){
-        const rVal=isGrowth?Atlas.growthRatio(t.val):Atlas.priceRatio(t.val);
+        const rVal=isGrowth?Atlas.growthRatio(t.val):isSqm?Atlas.sqmRatio(t.val):Atlas.priceRatio(t.val);
         const bh=Math.round(8+rVal*66)+(t.highlight?7:0);
-        const rgb=isGrowth?Atlas.growthRgb(t.val):Atlas.priceRgb(t.val);
+        const rgb=isGrowth?Atlas.growthRgb(t.val):isSqm?Atlas.sqmRgb(t.val):Atlas.priceRgb(t.val);
         t.hitBox=drawTower(t.x,t.y,bw,bh,rgb,t.highlight);
         drawn.push(t);
         if(t.highlight){
-          const lbl=isGrowth?(t.val!==null?actions.formatPct(t.val):''):(t.val>0?actions.shortPrice(t.val):'');
+          const lbl=isGrowth
+            ?(t.val!==null?actions.formatPct(t.val):'')
+            :isSqm
+              ?(t.val>0?actions.shortSqm(t.val):'')
+              :(t.val>0?actions.shortPrice(t.val):'');
           if(lbl)label(lbl,t.x+2,t.hitBox.topY-10,'bold 12px','#003e39');
         }
       }
@@ -304,10 +608,12 @@ function createMap(state, actions) {
   function draw() {
     frame=0;
     ctx.setTransform(ratio,0,0,ratio,0,0);
-    markers=[];visible=[];visibleTowers=[];boxes=[];
+    markers=[];visible=[];visibleTowers=[];overlayHits=[];boxes=[];
     drawBase();
+    drawOverlaysUnder();
     const detail=zoom>=parcelZoom;
     if(detail) drawTiles(); else drawOverview();
+    drawOverlaysOver();
     if(zoom>12.95) for(const [name,[length,x,y,u,v,level]] of roadLabels){
       const px=sx((x+u)/2),py=sy((y+v)/2);
       if(px<0||py<0||px>w||py>h||length*scale<name.length*4 || (level<3 && zoom<14.8))continue;
@@ -364,10 +670,24 @@ function createMap(state, actions) {
             bytes=new Uint8Array(await new Response(stream).arrayBuffer());
           }
           const data=Atlas.decode(bytes,tile.x,tile.y,tile.size);
+          const tileZ=Number(tile.id.split('/')[0])||0;
+          const tileSum=new Map();
           for(const f of data){
             f.box=bounds(f.rings);
-            if(state.all.has(f.key))locations.set(f.key,[(f.box[0]+f.box[2])/2,(f.box[1]+f.box[3])/2]);
+            if(state.all.has(f.key)){
+              locations.set(f.key,[(f.box[0]+f.box[2])/2,(f.box[1]+f.box[3])/2]);
+              tileSum.set(f.key,(tileSum.get(f.key)||0)+Atlas.polygonAreaM2(f.rings));
+            }
           }
+          let touchedSelected=false;
+          for(const [k,areaM2] of tileSum){
+            if(!(areaM2>0))continue;
+            let mapByTile=cadastrePieces.get(k);
+            if(!mapByTile){mapByTile=new Map();cadastrePieces.set(k,mapByTile);}
+            mapByTile.set(tile.id,{z:tileZ,area:areaM2});
+            if(k===state.key)touchedSelected=true;
+          }
+          if(touchedSelected && actions.onCadastreReady)actions.onCadastreReady();
           return data;
         } catch(e) { /* Try next endpoint or retry once on transient BEV drops. */ }
         finally {clearTimeout(timer);}
@@ -469,7 +789,7 @@ function createMap(state, actions) {
       view(loc[0],loc[1],17.4);
     }else report();
   }
-  function hit(x,y) {
+  function hitForeground(x,y) {
     const [a,b]=world(x,y);
     if(zoom<parcelZoom){
       for(let i=markers.length-1;i>=0;i--){
@@ -480,7 +800,6 @@ function createMap(state, actions) {
           return m;
         }
       }
-      for(const kg of state.byArea.keys())if(Atlas.inside(areas[kg][2],a,b))return +kg;
     } else {
       for(let i=visibleTowers.length-1;i>=0;i--){
         const t=visibleTowers[i];
@@ -490,6 +809,38 @@ function createMap(state, actions) {
         const r=f.box;
         if(a>=r[0] && a<=r[2] && b>=r[1] && b<=r[3] && Atlas.inside(f.rings,a,b))return f.key;
       }
+    }
+    return null;
+  }
+  function hitOverlay(x,y) {
+    for(let i=overlayHits.length-1;i>=0;i--){
+      const h=overlayHits[i];
+      if(Math.hypot(x-h.x,y-h.y)<=h.r)return {overlay:h.kind,data:h};
+    }
+    if(cxData && zoom>=13.2){
+      const [a,b]=world(x,y);
+      const ly=state.layers||{};
+      if(ly.municipal){
+        for(const f of cxData.municipal){
+          const r=f.box;
+          if(a>=r[0] && a<=r[2] && b>=r[1] && b<=r[3] && Atlas.inside(f.rings,a,b))return {overlay:'municipal',data:f};
+        }
+      }
+      if(ly.protected){
+        for(const f of cxData.protected){
+          const r=f.box;
+          if(a>=r[0] && a<=r[2] && b>=r[1] && b<=r[3] && Atlas.inside(f.rings,a,b))return {overlay:'protected',data:f};
+        }
+      }
+    }
+    return null;
+  }
+  function hit(x,y) {
+    const fg=hitForeground(x,y);
+    if(fg)return fg;
+    if(zoom<parcelZoom){
+      const [a,b]=world(x,y);
+      for(const kg of state.byArea.keys())if(Atlas.inside(areas[kg][2],a,b))return +kg;
     }
     return null;
   }
@@ -520,21 +871,59 @@ function createMap(state, actions) {
       if(moved)view(drag[0]-(x-start[0])/scale,drag[1]-(y-start[1])/scale,zoom);
       return;
     }
-    const target=hit(x,y);
-    el.style.cursor=target?'pointer':'grab';
-    tip.hidden=!target;
-    if(hover!==target){hover=target;refresh();}
-    if(!target)return;
+    const fg=hitForeground(x,y);
+    const ov=fg?null:hitOverlay(x,y);
+    const target=fg||(ov?null:hit(x,y));
+    const activeTarget=fg||ov||target;
+    el.style.cursor=fg||target?'pointer':ov?'help':'grab';
+    tip.hidden=!activeTarget;
+    const hoverKey=ov?'':(fg||target||'');
+    if(hover!==hoverKey){hover=hoverKey;refresh();}
+    if(!activeTarget)return;
     const L=actions.t(), isGrowth=state.priceMetric==='growth';
+    if(ov){
+      const d=ov.data;
+      if(ov.overlay==='ubahn'){
+        const parts=d.lines.map(n=>'U'+n+(d.years[n]?' ('+d.years[n]+')':'')).join(' · ');
+        tip.innerHTML='<strong>'+safeHtml(d.lines.map(n=>'U'+n).join(' / ')+' · '+d.name)+'</strong>'+
+          '<small>'+safeHtml(L.tipOpened+': '+parts)+'</small>';
+      }else if(ov.overlay==='sbahn'){
+        tip.innerHTML='<strong>'+safeHtml(L.tipSbahn+' · '+d.name)+'</strong>'+
+          (d.lines?'<small>'+safeHtml(d.lines)+'</small>':'');
+      }else if(ov.overlay==='tram'){
+        tip.innerHTML='<strong>'+safeHtml(L.tipTram+' · '+d.name)+'</strong>'+
+          (d.lines?'<small>'+safeHtml(d.lines)+'</small>':'');
+      }else if(ov.overlay==='bus'){
+        tip.innerHTML='<strong>'+safeHtml(L.tipBus+' · '+d.name)+'</strong>'+
+          (d.lines?'<small>'+safeHtml(d.lines)+'</small>':'');
+      }else if(ov.overlay==='municipal'){
+        const meta=[d.year?L.tipBuilt+' '+d.year:'',d.units?actions.count(d.units)+' '+L.tipUnits:''].filter(Boolean).join(' · ');
+        tip.innerHTML='<strong>'+safeHtml(L.tipMunicipal+' · '+d.name)+'</strong>'+
+          (meta?'<small>'+safeHtml(meta)+'</small>':'');
+      }else if(ov.overlay==='protected'){
+        tip.innerHTML='<strong>'+safeHtml(L.tipProtected)+'</strong>'+
+          (d.name?'<small>'+safeHtml(d.name)+'</small>':'');
+      }else{
+        const kindLbl={market:L.tipMarket,hospital:L.tipHospital,uni:L.tipUni,school:L.tipSchool}[ov.overlay]||'';
+        tip.innerHTML='<strong>'+safeHtml(d.name)+'</strong>'+
+          '<small>'+safeHtml([kindLbl,d.sub].filter(Boolean).join(' · '))+'</small>';
+      }
+      tip.style.left=Math.max(8,Math.min(w-tip.offsetWidth-8,x+15))+'px';
+      tip.style.top=Math.max(8,Math.min(h-tip.offsetHeight-8,y+18))+'px';
+      return;
+    }
     const item=typeof target==='string'?state.index.get(target):null;
     if(item){
       const cached=state.addressByKey.get(item.key);
       const sub=(cached && (cached.kind==='exact'||cached.kind==='near'))?actions.formatAddress(cached).label:L.clickForDetails;
+      const topSale=item.sales[0];
+      const sqm=topSale[4]||0;
+      const sqmPart=sqm>0?(' · '+actions.formatSqm(sqm)+(topSale[1]>0?' ('+actions.formatPerSqm(topSale[1]/sqm)+')':'')):'';
       const growthLine=item.growthPct!==null && item.firstSale && item.lastSale
         ?'<small>'+safeHtml(item.firstSale[0]+' → '+item.lastSale[0]+': '+actions.shortPrice(item.firstSale[1])+' → '+actions.shortPrice(item.lastSale[1])+' ('+actions.formatPct(item.growthPct)+')')+'</small>'
         :'';
       tip.innerHTML='<strong>'+safeHtml(areas[item.kg][0]+' · '+L.parcelNo+' '+item.number)+'</strong>'+
-        '<small>'+safeHtml(item.sales[0][0]+' · '+actions.price(item.sales[0][1])+(item.sales.length>1?' ('+item.sales.length+'×)':''))+'</small>'+
+        '<small>'+safeHtml(topSale[0]+' · '+actions.price(topSale[1])+sqmPart+(item.sales.length>1?' ('+item.sales.length+'×)':''))+'</small>'+
         growthLine+'<small>'+safeHtml(sub)+'</small>';
     }else if(typeof target==='number'){
       const st=state.areaStats.get(target), gd=state.growthData.byKg.get(target);
@@ -544,7 +933,7 @@ function createMap(state, actions) {
       tip.innerHTML='<strong>'+safeHtml(areas[target][0])+'</strong>'+gLine+
         (st?'<small>'+safeHtml(actions.count(st.parcels)+' '+L.parcels+
           (st.median?' · '+L.metric.median+' '+actions.shortPrice(st.median):'')+
-          (st.mean?' · '+L.metric.mean+' '+actions.shortPrice(st.mean):'')+
+          (st.sqm?' · '+actions.shortSqm(st.sqm):'')+
           (st.max?' · '+L.metric.max+' '+actions.shortPrice(st.max):''))+'</small>':'');
     }else{
       const titleText=target.ids.map(k=>areas[k][0]).slice(0,3).join(' · ')+(target.ids.length>3?' +'+(target.ids.length-3):'');
@@ -555,7 +944,7 @@ function createMap(state, actions) {
         '<small>'+safeHtml(actions.count(target.count)+' '+L.parcels+' ('+actions.count(target.txCount)+' '+L.records+')')+'</small>'+
         '<small>'+safeHtml(
           (target.median?L.metric.median+' '+actions.shortPrice(target.median):'')+
-          (target.mean?' · '+L.metric.mean+' '+actions.shortPrice(target.mean):'')+
+          (target.sqm?' · '+actions.shortSqm(target.sqm):'')+
           (target.max?' · '+L.metric.max+' '+actions.shortPrice(target.max):''))+'</small>';
     }
     tip.style.left=Math.max(8,Math.min(w-tip.offsetWidth-8,x+15))+'px';
@@ -579,6 +968,15 @@ function createMap(state, actions) {
   get('home').onclick=actions.home;
   window.addEventListener('resize',()=>resize());
   window.addEventListener('online',()=>{for(const [id,t] of tiles)if(t.error)tiles.delete(id);view(cx,cy,zoom);});
+  function getCadastreArea(key){
+    const mapByTile=cadastrePieces.get(key);
+    if(!mapByTile || !mapByTile.size)return 0;
+    let maxZ=-1;
+    for(const entry of mapByTile.values())if(entry.z>maxZ)maxZ=entry.z;
+    let total=0;
+    for(const entry of mapByTile.values())if(entry.z===maxZ)total+=entry.area;
+    return Math.round(total);
+  }
   resize(true);
-  return {home,goArea,goStreet,goPoint,locate,getLocation:k=>locations.get(k)||null,refresh,cancel:()=>{looking=0;report();}};
+  return {home,goArea,goStreet,goPoint,locate,getLocation:k=>locations.get(k)||null,getCadastreArea,refresh,ingestContext,cancel:()=>{looking=0;report();}};
 }
