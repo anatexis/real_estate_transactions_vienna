@@ -8,3 +8,13 @@
 /dataSources.local.xml
 
 /venv_real_estate_transactions_vienna/
+
+# Local inputs and analysis artifacts
+/data/private/
+/results/
+*.csv
+!/data/public/kaufpreise.csv
+!/data/sample/beispieldaten.csv
+*.png
+__pycache__/
+.venv/

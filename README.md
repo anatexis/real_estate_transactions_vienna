@@ -1,66 +1,73 @@
 # Real estate transactions in Vienna
 
-## Usage
+Explore historical prices for land in Vienna from the command line. The public
+extract covers 1973–2021. It has 56,931 observations and four fields.
 
-PROG [-h] [--read] [--no-read] [-f FILE] [-o OUTPUT] [-K KG] [-a ADDRESS] [-d] [-l] [--show-columns SHOW_COLUMNS [SHOW_COLUMNS ...]] [-p PLOT [PLOT ...]] [-r ROWS] [--corr-c CORR_C [CORR_C ...]] [--corr-m] [-s SORT_COLUMN | -D DESCRIBE_COLUMN]
+| Column | Meaning |
+| --- | --- |
+| `KG.Code` | Cadastral municipality code, stored without a leading zero |
+| `Gst.` | Parcel number within that municipality. Import as text to preserve slashes and leading dots. |
+| `Kaufjahr` | Year of acquisition |
+| `Kaufpreis EUR` | Recorded price in euros, before adjustments |
 
-Explore data on purchasing prices of real estate transactions in Vienna (source: land register), including regulations of the land use and town plan, on-site inspection etc.
+[Download the public CSV](data/public/kaufpreise.csv) (UTF-8, semicolon delimiter,
+decimal point). The municipality and parcel number together can identify a
+parcel. Treat the extract as potentially linkable to people through other
+sources. It contains no names, street addresses or exact dates.
 
-Link to original data: https://www.data.gv.at/katalog/dataset/kaufpreissammlung-liegenschaften-wien CC BY 4.0 „Datenquelle: Stadt Wien – data.wien.gv.at“
+## Quick start
 
-## Known bugs/limitations:
+Use Python 3.10 with the pinned dependencies. From the project directory run
 
-- Tested only on Linux, not on Windows.
-- If you want to save a plot you have to use `-o "./"` as command line argument for the plot to be saved to the current folder. If you specify another path, there will be an error. Saving a .csv file works fine.
-- probably hard to use if you don't speak German, see table at the bottom for a rough translation of the codes
+```sh
+python3.10 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python explore_re_data.py -f data/public/kaufpreise.csv -r 10
+python explore_re_data.py -f data/public/kaufpreise.csv -K 1805 -D "Kaufpreis EUR" -r 5
+python explore_re_data.py -f data/public/kaufpreise.csv -p "Kaufpreis EUR" -o results/
+```
 
-## Recomended usage:
+Use `-f` to choose a file explicitly. Without it the program reads the local
+processed CSV when present and falls back to the public extract in a fresh
+clone. It prints the selected path. The price loader works offline.
+The optional `--no-read -l` lookup uses Wikipedia.
 
-To start the tool type in `python explore_re_data.py` (if you have python 3.XX AND python 2 on your system, you may have to type in `python3` instead of just `python`)
+## Local analysis and sample data
 
-In the first run, get the list of all KG codes with the options `--no-read -l`. It doesn't read in the pricing data and prints the list of all KG codes or saves it to a csv file if you specify the option `-o "path/to/file/"`
+Keep the full processed CSV in `data/private/kaufpreissammlung-liegenschaften.csv`.
+Use `data/private/` for any other private inputs and backups. These directories
+and `results/` are ignored by Git. The `-o` option also writes the selected rows
+to `exported_df.csv`, even when requesting only statistics or a plot. Check
+the selected file and outputs before sharing them.
 
-Now you can explore the dataset:
+Try the full set of columns on six fictional examples with
 
-* `--KG 1805` -> filter the data for the KG with code 1805
-* `-a "Mariahilfer"` -> filter the data for a specific street (here: every address with Mariahilfer in it)
-* `--show-columns "predefined"` -> show only the predefined columns ('zuordnung', 'BJ', 'Gebäudehöhe', 'KG.Code', 'Erwerbsdatum', 'Strasse', "ON", 'Gst.Fl.', 'AbbruchkostEU', 'ber_Kaufpreis', 'Bauzins')
-* `--show-columns "KG.Code" "Katastralgemeinde" "EZ" "PLZ" "Strasse" "ON" "Gst." "Gst.Fl." "ErwArt" "Erwerbsdatum" "Widmung" "Bauklasse" "Gebäudehöhe" "Bauweise" "Zusatz" "Schutzzone" "Wohnzone" "öZ" "Bausperre" "seit/bis" "zuordnung" "Geschoße" "parz." "VeräußererCode" "Erwerbercode" "Zähler" "Nenner" "BJ" "TZ" "Kaufpreis EUR""EUR/m2 Gfl." "AbbruchfixEU" "m3 Abbruch" "AbbruchkostEU" "FreimachfixEU""Freimachfläche" "FreimachkostEU" "Baureifgest" "% Widmung" "Baurecht" "Bis" "auf EZ" "Stammeinlage" "sonst_wid" "sonst_wid_prz" "ber_Kaufpreis" "Bauzins"` -> will show all columns (which is the default, but so you can see which columns are available)
-* `-p "ber_Kaufpreis"`: will plot the two columns "ber_Kaufpreis" and "Erwerbsdatum" (default for the x-axis is
-    "Erwerbsdatum" but you can specify any other column)
-* `--corr-c "Erwerbsdatum" "Bauzins"`: will show the correlation between the two columns "Erwerbsdatum" and
-    "Bauzins"
-* `--corr-m`: will show the correlation matrix of the dataframe, can be messy if there are many columns,
-    use with e.g. `--show-columns "predefined"`
-* `-r 100`: will show the dataframe with the first 100 rows, will print all of them to the screen!
-* `-o "./"`: will save the output(s) to the current folder
+```sh
+python explore_re_data.py -f data/sample/beispieldaten.csv -a Mustergasse
+python explore_re_data.py -f data/sample/beispieldaten.csv --show-columns predefined
+python -m unittest discover -s tests
+```
 
-Those two options are mutually exclusive:
+## Source and transformations
 
-* `-s "Bauzins"`: sort the data by column "Bauzins" (ascending)
-* `-D "Bauzins"`: describe the column "Bauzins" (mean, std, min, max, etc.)
+Datenquelle: Stadt Wien – [data.wien.gv.at](https://data.wien.gv.at/).
+The historical [Kaufpreissammlung Liegenschaften Wien](https://www.data.gv.at/katalog/dataset/kaufpreissammlung-liegenschaften-wien)
+was released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The city [removed the listing on 10 June 2024](https://digitales.wien.gv.at/changelog/).
 
-## Options
+Run `python export_prices.py` with the local processed file to regenerate the
+public extract. The script selects the cadastral code, parcel number and
+reported price, derives the year from the acquisition date and sorts by the
+published fields. Of 57,912 source rows, 981 lack a usable value or a single
+well-formed parcel number. Those rows are omitted. Repeated observations, zero
+prices and different acquisition types are retained. The source includes
+transactions other than sale contracts. A row is not necessarily a separate
+sale or a price attributable solely to one parcel.
 
-- `-h`, `--help`: Show this help message and exit
-- `--read`: Read in the pricing data file
-- `--no-read`: Don't read in the pricing data file and ignore all options other than `-l` and `-o`
-- `-f FILE`, `--file FILE`: Path to CSV file
-- `-o OUTPUT`, `--output OUTPUT`: Path to output file folder, if you use this no data will be printed to the screen, but the data will be saved in the same folder as this script
-- `-K KG`, `--KG KG`: KG code, enter without the leading 0, (use -l to get a list of all KG codes) If you use -K and -a together the dataframe will be first filtered for the KG Code and then for the address
-- `-a ADDRESS`, `--address ADDRESS`: Enter (part of) an address to filter the dataframe for that address. If you use -K and -a together the dataframe will be first filterd for the KG Code and then for the address
-- `-d`, `--desc`: Sort descending
-- `-l`, `--list`: Prints a list of all KG codes to the screen or to a file if `-o` is used
-- `--show-columns SHOW_COLUMNS [SHOW_COLUMNS ...]`: Columns to be shown, use `"all"` for all columns, "predefined" for the predefined columns, or a list of columns like `"Erwerbsdatum,BJ,KG.Code"`
-- `-p PLOT [PLOT ...]`, `--plot PLOT [PLOT ...]`: Plot scatter plot of two columns, y-column is by default "Erwerbsdatum"
-- `-r ROWS`, `--rows ROWS`: How many rows should be shown (= will be printed on your screen! or saved in the output file)
-- `--corr-c CORR_C [CORR_C ...]`: Correlation between two columns
-- `--corr-m`: Plot correlation matrix of all columns of the dataframe can be messy if there are many columns, use `"predefined"`
-- `-s SORT_COLUMN`, `--sort-column SORT_COLUMN`: Column to sort by (default: ascending, use `-d` for descending)
-- `-D DESCRIBE_COLUMN`, `--describe-column DESCRIBE_COLUMN`: Select which column to describe
+## Reference for the full input and sample
 
-
-## English Translation of Codes
+### English translation of codes
 
 | Abbreviation | Full Name |
 |--------------|-----------|

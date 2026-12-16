@@ -1,5 +1,5 @@
 """
-get pricing data from the web or a CSV file, explore it, and plot it.
+Explore and plot local real estate transactions.
 author: christoph kugler
 date: 2022-06-13
 """
@@ -7,142 +7,32 @@ import textwrap
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
-import datetime as dt
 import seaborn as sns
-import numpy as np
+from export_prices import PRIVATE, PUBLIC
 
 
 #%%
 
 
-def read_csv(path="https://go.gv.at/l9kaufpreissammlungliegenschaften"):
-    """
-    Read the data of real estate transaction from the internet (default)
-    or from your computer and return a dataframe.
-    The csv-file will be stored in the same folder as script!
-    (even if you did save it already somewhere else on your computer, e.g. in "Downloads".)
-    """
-
-    # check if data is already saved as csv file in same folder as this script:
-
-    # if file exists, read csv file from folder:
-    csv_file = "kaufpreissammlung-liegenschaften.csv"
-    loc_path = Path(csv_file)
-
-    if loc_path.is_file():
-        print(f"\nThe file {csv_file} has already been downloaded")
-        print(f"Reading data from {loc_path}\n")
-
+def read_csv(path=None):
+    """Use explicit input, the local processed file, or the reduced public table."""
+    source = (
+        Path(path) if path is not None else (PRIVATE if PRIVATE.is_file() else PUBLIC)
+    )
+    print(f"Reading data from {source}")
+    try:
         df = pd.read_csv(
-            csv_file,
-            sep=";",
-            encoding="Latin-1",
-            low_memory=False,
-            parse_dates=["Erwerbsdatum", "BJ"],
+            source, sep=";", encoding="utf-8", dtype={"Gst.": str}, low_memory=False
         )
-
-        df["BJ"] = df["BJ"].dt.year.astype("Int64")  # to get just year
-
-    else:
-        print(f"The file {csv_file} does not exist")
-        print("Reading data from: " + path)
-
+    except UnicodeDecodeError:
         df = pd.read_csv(
-            path,
-            sep=";",
-            low_memory=False,
-            thousands=".",
-            decimal=",",
-            header=0,
-            encoding="Latin-1",
-            names=[
-                "KG.Code",
-                "Katastralgemeinde",
-                "EZ",
-                "PLZ",
-                "Strasse",
-                "ON",
-                "Gst.",
-                "Gst.Fl.",
-                "ErwArt",
-                "Erwerbsdatum",
-                "Widmung",
-                "Bauklasse",
-                "Gebäudehöhe",
-                "Bauweise",
-                "Zusatz",
-                "Schutzzone",
-                "Wohnzone",
-                "öZ",
-                "Bausperre",
-                "seit/bis",
-                "zuordnung",
-                "Geschoße",
-                "parz.",
-                "VeräußererCode",
-                "Erwerbercode",
-                "Zähler",
-                "Nenner",
-                "BJ",
-                "TZ",
-                "Kaufpreis EUR",
-                "EUR/m2 Gfl.",
-                "AbbruchfixEU",
-                "m3 Abbruch",
-                "AbbruchkostEU",
-                "FreimachfixEU",
-                "Freimachfläche",
-                "FreimachkostEU",
-                "Baureifgest",
-                "% Widmung",
-                "Baurecht",
-                "Bis",
-                "auf EZ",
-                "Stammeinlage",
-                "sonst_wid",
-                "sonst_wid_prz",
-                "ber_Kaufpreis",
-                "Bauzins",
-            ],
-            parse_dates=["BJ"],
+            source, sep=";", encoding="latin1", dtype={"Gst.": str}, low_memory=False
         )
-
-        df["Erwerbsdatum"] = pd.to_datetime(
-            df["Erwerbsdatum"].astype(str), format="%d%m%Y.0", errors="coerce"
-        )
-        # if "Erwerbsdatum" is later than dt.today (e.g. if the data is from the future),
-        # the date is set to null
-        df["Erwerbsdatum"] = df["Erwerbsdatum"].where(
-            df["Erwerbsdatum"] <= dt.datetime.today(), None
-        )
-        df["Strasse"] = (
-            df["Strasse"].astype(str).apply(lambda x: x.upper())
-        )  # for address search
-
-        # Get Baujahr to just show the year, use Int64 bc there are NAs in the data
-        df["BJ"] = pd.to_datetime(
-            df["BJ"], format="%Y", errors="coerce"
-        ).dt.year.astype("Int64")
-
-        # get "Bauzins" to type float (from "EUR 1.234.523,34" to 1234523.34)
-        df["Bauzins"] = df["Bauzins"].str.replace("EUR", "")
-        df["Bauzins"] = df["Bauzins"].str.replace(".", "")
-        df["Bauzins"] = df["Bauzins"].str.replace(",", ".")
-        df["Bauzins"] = df["Bauzins"].astype(float)
-
-    # if not already saved save file in folder
-    if loc_path.is_file():
-        return df
-
-    else:
-        # save the dataframe to a csv file and store it in the same folder as this script
-        df.to_csv(
-            "kaufpreissammlung-liegenschaften.csv",
-            sep=";",
-            encoding="Latin-1",
-            index=False,
-        )
-        return df
+    if "Erwerbsdatum" in df:
+        df["Erwerbsdatum"] = pd.to_datetime(df["Erwerbsdatum"], errors="coerce")
+    if "BJ" in df:
+        df["BJ"] = pd.to_numeric(df["BJ"], errors="coerce").astype("Int64")
+    return df
 
 
 # %%
@@ -154,6 +44,10 @@ def show_specific_columns(df, which_colums):
     'AbbruchkostEU', 'ber_Kaufpreis', 'Bauzins'
     or a user-input list of columns (which_columns = *user input*)
     """
+    if which_colums == [["all"]] or (
+        which_colums == [["predefined"]] and "Kaufjahr" in df
+    ):
+        return df
     if which_colums == [["predefined"]]:
         return df[
             [
@@ -226,12 +120,14 @@ def describe_column(df, column):
 #%%
 
 
-def plot_column(df, ycolumn, xcolumn="Erwerbsdatum"):
+def plot_column(df, ycolumn, xcolumn=None):
     """
     plot two column of a dataframe
     one default column: "Erwerbsdatum"
     one user-input column
     """
+    if xcolumn is None:
+        xcolumn = "Kaufjahr" if "Kaufjahr" in df else "Erwerbsdatum"
     df.plot.scatter(x=xcolumn, y=ycolumn)
     plt.title(f"{ycolumn} vs {xcolumn}")
     if args.output:
@@ -285,7 +181,9 @@ def filter_for_address(df, address):
     filter dataframe for address
     """
 
-    df_address = df[df["Strasse"].str.contains(address.upper())]
+    df_address = df[
+        df["Strasse"].str.contains(address, case=False, na=False, regex=False)
+    ]
     return df_address
 
 
@@ -293,72 +191,23 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(
-        prog="PROG",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=textwrap.dedent(
             """\
-        Explore data on purchasing prices of real estate transactions in Vienna (source: land register),
-        including regulations of the land use and town plan, on-site inspection etc.
-        Link to original data: https://www.data.gv.at/katalog/dataset/kaufpreissammlung-liegenschaften-wien
-        CC BY 4.0 „Datenquelle: Stadt Wien – data.wien.gv.at“
+            Explore Vienna property prices. By default the local private CSV takes
+            precedence over data/public/kaufpreise.csv. Use -f to select a file.
+            Public fields are KG.Code, Gst., Kaufjahr and Kaufpreis EUR.
 
-        Known bugs/limitations:
-        -Tested only on Linux, not on Windows.
-        -If you want to save a plot you have to use '-o "./"' as command line argument for the plot to be saved to the
-        current folder. If you specify another path, there will be an error. Saving a .csv file works fine.
-        - probably hard to use if you don't speak German which I realized just now and don't have the time to translate
-        it
-
-
-                                              Recomended usage:
-        To start the tool type in "python explore_re_data.py" (if you have python 3.XX AND python 2 on your system, you
-        may have to type in python3 instead of just python)
-
-        In the first run, get the list of all KG codes with the options "--no-read -l". It doesn't read in the pricing
-        data and prints the list of all KG codes or saves it to a csv file if you specify the option -o "path/to/file/"
-
-        Now you can explore the dataset:
-        --KG 1805 -> filter the data for the KG with code 1805
-
-        -a "Mariahilfer" -> filter the data for a specific street (here: every address with Mariahilfer in it)
-
-        --show-columns "predefined" -> show only the predefined columns ('zuordnung', 'BJ', 'Gebäudehöhe', 'KG.Code',
-            'Erwerbsdatum', 'Strasse', "ON", 'Gst.Fl.', 'AbbruchkostEU', 'ber_Kaufpreis', 'Bauzins')
-
-        --show-columns "KG.Code" "Katastralgemeinde" "EZ" "PLZ" "Strasse" "ON" "Gst." "Gst.Fl." "ErwArt"
-                        "Erwerbsdatum" "Widmung" "Bauklasse" "Gebäudehöhe" "Bauweise" "Zusatz" "Schutzzone"
-                        "Wohnzone" "öZ" "Bausperre" "seit/bis" "zuordnung" "Geschoße" "parz." "VeräußererCode"
-                        "Erwerbercode" "Zähler" "Nenner" "BJ" "TZ" "Kaufpreis EUR""EUR/m2 Gfl." "AbbruchfixEU"
-                        "m3 Abbruch" "AbbruchkostEU" "FreimachfixEU""Freimachfläche" "FreimachkostEU"
-                        "Baureifgest" "% Widmung" "Baurecht" "Bis" "auf EZ" "Stammeinlage" "sonst_wid"
-                        "sonst_wid_prz" "ber_Kaufpreis" "Bauzins" -> will show all columns (which is the default, but so
-                        you can see which columns are available)
-
-        -p "ber_Kaufpreis" -> will plot the two columns "ber_Kaufpreis" and "Erwerbsdatum" (default for the x-axis is
-            "Erwerbsdatum" but you can specify any other column)
-
-        --corr-c "Erwerbsdatum" "Bauzins" -> will show the correlation between the two columns "Erwerbsdatum" and
-            "Bauzins"
-
-        --corr-m -> will show the correlation matrix of the dataframe, can be messy if there are many columns,
-            use with e.g. --show-columns "predefined"
-
-        -r 100 -> will show the dataframe with the first 100 rows, will print all of them to the screen!
-
-        -o "./" -> will save the output(s) to the current folder
-
-        Those two options are mutually exclusive:
-        -s "Bauzins" -> sort the data by column "Bauzins" (ascending)
-        -D "Bauzins" -> describe the column "Bauzins" (mean, std, min, max, etc.)
-
-        -s "Bauzins" -d -> sort descending
-
-     """
+            Examples
+              python explore_re_data.py -f data/public/kaufpreise.csv -r 10
+              python explore_re_data.py -f data/sample/beispieldaten.csv -a Mustergasse
+              python explore_re_data.py -D "Kaufpreis EUR" -o results/
+            """
         ),
     )
 
     parser.add_argument(
-        "--read", action="store_true", help="read in the princing data file"
+        "--read", action="store_true", help="read in the pricing data file"
     )
     parser.add_argument(
         "--no-read",
@@ -374,9 +223,7 @@ if __name__ == "__main__":
         "-o",
         "--output",
         type=str,
-        help="""path to output file folder, if you use this no
-                                                         data will be printed to the screen, but the data will be saved
-                                                         in the same folder as this script""",
+        help="directory for exported rows, statistics and plots, e.g. results/",
     )
     parser.add_argument(
         "-K",
@@ -424,7 +271,7 @@ if __name__ == "__main__":
         type=str,
         nargs="+",
         action="append",
-        help="""plot scatter plot of two columns,y-column is by default "Erwerbsdatum" """,
+        help="""scatter plot of Y or X Y, defaults to Kaufjahr or Erwerbsdatum on the x-axis """,
     )
 
     parser.add_argument(
@@ -462,13 +309,24 @@ if __name__ == "__main__":
     group1.add_argument("-D", "--describe-column", type=str, help="column to describe")
 
     args = parser.parse_args()
+    if args.output:
+        Path(args.output).mkdir(parents=True, exist_ok=True)
 
     if args.read:  # if read is true, read in and explore the data, plot, etc.
 
-        if args.file:
+        try:
             df = read_csv(args.file)
-        else:
-            df = read_csv()
+        except FileNotFoundError as exc:
+            parser.error(str(exc))
+        if args.address and "Strasse" not in df:
+            parser.error("Address search requires a full local or synthetic CSV.")
+        requested = [args.sort_column, args.describe_column]
+        for option in (args.show_columns, args.plot, args.corr_c):
+            if option:
+                requested.extend(option[0])
+        for column in requested:
+            if column and column not in ("all", "predefined") and column not in df:
+                parser.error(f"Column {column!r} is missing from this CSV.")
 
         if args.KG:
             df = show_certain_KG(df, args.KG)
@@ -512,7 +370,6 @@ if __name__ == "__main__":
             pd.set_option("display.max_rows", args.rows)
             df = df.head(args.rows)
 
-        # does not work yet
         if args.plot:
             if len(args.plot[0]) == 1:
                 plot_column(df, args.plot[0][0])
@@ -558,10 +415,10 @@ if __name__ == "__main__":
         if args.list:
             KG_list = get_list_of_KG()
             if args.output:
-                KG_list.to_csv(Path(args.output + "_list_of_KG_codes.csv"))
+                KG_list.to_csv(Path(args.output) / "list_of_KG_codes.csv")
                 print(
                     "The KG data has been saved to: "
-                    + str(Path(args.output + "list_of_KG_codes.csv"))
+                    + str(Path(args.output) / "list_of_KG_codes.csv")
                 )
             else:
                 pd.set_option("display.max_rows", None)

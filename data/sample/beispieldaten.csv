@@ -1,0 +1,7 @@
+KG.Code;Katastralgemeinde;EZ;PLZ;Strasse;ON;Gst.;Gst.Fl.;ErwArt;Erwerbsdatum;Widmung;Bauklasse;Gebäudehöhe;Bauweise;Zusatz;Schutzzone;Wohnzone;öZ;Bausperre;seit/bis;zuordnung;Geschoße;parz.;VeräußererCode;Erwerbercode;Zähler;Nenner;BJ;TZ;Kaufpreis EUR;EUR/m2 Gfl.;AbbruchfixEU;m3 Abbruch;AbbruchkostEU;FreimachfixEU;Freimachfläche;FreimachkostEU;Baureifgest;% Widmung;Baurecht;Bis;auf EZ;Stammeinlage;sonst_wid;sonst_wid_prz;ber_Kaufpreis;Bauzins
+9901;TESTGEMEINDE 1;901;1999;TESTWEG;1;9900/1;400;Kaufvertrag;2015-06-01;;;6;;;;;;;;TEST;;;;;;;1981;TEST1;120000;;;;1000;;;;;;;;;;;;119000;500
+9900;TESTGEMEINDE 0;902;1999;BEISPIELALLEE;2;9900/2;500;Kaufvertrag;2016-06-01;;;7;;;;;;;;TEST;;;;;;;1982;TEST2;140000;;;;2000;;;;;;;;;;;;139000;1000
+9901;TESTGEMEINDE 1;903;1999;MUSTERGASSE;3;9900/3;600;Kaufvertrag;2017-06-01;;;8;;;;;;;;TEST;;;;;;;1983;TEST3;160000;;;;3000;;;;;;;;;;;;159000;1500
+9900;TESTGEMEINDE 0;904;1999;TESTWEG;4;9900/4;700;Kaufvertrag;2018-06-01;;;9;;;;;;;;TEST;;;;;;;1984;TEST4;180000;;;;4000;;;;;;;;;;;;179000;2000
+9901;TESTGEMEINDE 1;905;1999;BEISPIELALLEE;5;9900/5;800;Kaufvertrag;2019-06-01;;;10;;;;;;;;TEST;;;;;;;1985;TEST5;200000;;;;5000;;;;;;;;;;;;199000;2500
+9900;TESTGEMEINDE 0;906;1999;MUSTERGASSE;6;9900/6;900;Kaufvertrag;2020-06-01;;;11;;;;;;;;TEST;;;;;;;1986;TEST6;220000;;;;6000;;;;;;;;;;;;219000;3000
