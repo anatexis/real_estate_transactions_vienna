@@ -1,7 +1,12 @@
 # Real estate transactions in Vienna
 
-Explore historical prices for land in Vienna from the command line. The public
-extract covers 1973–2024. It has 59,842 observations and four fields.
+**[Live interactive map (DE / EN)](https://anatexis.github.io/real_estate_transactions_vienna/)**
+
+Explore historical prices for land in Vienna — either interactively in the
+browser ([anatexis.github.io/real_estate_transactions_vienna](https://anatexis.github.io/real_estate_transactions_vienna/)
+or local [`website/dist/index.html`](website/dist/index.html)) or from the
+command line. The public extract covers 1973–2024. It has 59,842 observations
+and four fields.
 
 | Column | Meaning |
 | --- | --- |
@@ -19,7 +24,81 @@ For academic research or similar non-commercial projects, I am happy to share
 the complete historical dataset on request — just reach out via GitHub (e.g. by
 opening an issue).
 
-## Quick start
+## Interactive map (`website/dist/`)
+
+The repository includes a static, bilingual (**DE / EN**) interactive map built
+from the public dataset, hosted on GitHub Pages at
+**[https://anatexis.github.io/real_estate_transactions_vienna/](https://anatexis.github.io/real_estate_transactions_vienna/)**.
+You can also open `website/dist/index.html` directly in a browser or serve it
+locally:
+
+```sh
+python -m http.server -d website/dist 8000
+```
+
+Then open `http://localhost:8000`.
+
+### What the map shows
+
+- **Map views & metrics:** Switch between 2.5D **Price towers** (`Preistürme`)
+  and **Parcels / Circles** (`Flächen`) as well as **Median**, **Average (`Ø`)**,
+  **Maximum (`Max`)**, and **Price growth % (`Anstieg %`)**. In overview circles,
+  the selected metric is shown prominently alongside the parcel count; zooming
+  in loads individual parcel boundaries.
+- **Time travel (`Zeitreise`):** An interactive yearly bar chart (prices or
+  transaction counts, with a dashed Vienna reference line when viewing a single
+  cadastral district), a dual year slider, and animated playback (`Single year`,
+  `5 years`, `Up to year`, stopping cleanly at 2024). Sparse early outlier years
+  with very few records are damped so the 1987–2024 trend remains readable.
+- **Parties filter (`Beteiligte`):** Filter transactions by role (**Buyer**,
+  **Seller**, or **Either**) and coarse legal-entity category (with an in-app
+  `?` modal explaining roles, codes, and example filters):
+
+  | Group code (`prices.js`) | Label (DE / EN) | Stadt Wien OGD code | Meaning |
+  | --- | --- | --- | --- |
+  | `1` | Privat / Private | `9` | Natural persons (private individuals) |
+  | `2` | Privatrechtl. / Corporate | `8` | Private-law legal entities (GmbH, AG, KG, OG, foundations, real estate investors) |
+  | `3` | Gemeinnützig / Non-profit | `3` | Limited-profit housing associations and cooperatives |
+  | `4` | Öffentlich / Public | `1, 2, 4–7, 10–14` | Public sector (City of Vienna, federal/state bodies, Wiener Stadtwerke, ÖBB, etc.) |
+  | `0` | Sonstige / Other | `13`, empty, etc. | Official notices (e.g. building-plot compensation) or unspecified |
+
+  Note: The historical Stadt Wien dataset does **not** contain names or
+  citizenship / foreign-buyer (*Devisenausländer*) flags.
+- **Analysis tabs:** Switch between **Districts (`Gebiete`)**, **Repeat sales
+  (`Mehrfachverkäufe`)** (parcels sold at least twice, sortable by frequency or
+  price jump, with a map-only filter), and **Top deals (`Top-Deals`)** — all
+  available both city-wide and scoped to a selected cadastral district.
+- **Search, cadastre & live addresses:** Search by cadastral district (KG),
+  street name, parcel number (e.g. `1002 .14/4`), or current Vienna street
+  address. Current parcel boundaries are loaded live from the official BEV
+  vector tiles (`kataster.bev.gv.at`), and current street addresses for selected
+  parcels are resolved client-side via the public City of Vienna OGD Address
+  Service (`data.wien.gv.at`).
+
+### Website data, privacy & tests
+
+- `website/dist/prices.js` stores strictly `[KG.Code, Gst., Kaufjahr, Kaufpreis EUR, buyerGroup, sellerGroup]`
+  — the four public fields plus the two coarse non-personal category integers
+  (`0`–`4`). It contains **no** names, stored street addresses, exact dates, or
+  `EZ`/`TZ` identifiers, and is verified 1-to-1 against `data/public/kaufpreise.csv`.
+- Regenerate `website/dist/prices.js` and run the website tests with:
+
+```sh
+python website/scripts/prices.py
+(cd website && node --test tests/core.test.js && python3 -m unittest discover -s tests)
+```
+
+- When `data/private/kaufpreissammlung-liegenschaften.csv` is not present locally,
+  `website/scripts/prices.py` falls back to `data/public/kaufpreise.csv` (setting
+  both party category codes to `0`).
+- **Map sources & licenses:** Basemap (`website/dist/{areas,streets,layers}.js`)
+  © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+  (ODbL 1.0, bundled for offline use); parcel boundaries ©
+  [BEV](https://kataster.bev.gv.at/) (CC BY 4.0); live address lookup via
+  City of Vienna OGD Address Service ([data.wien.gv.at](https://data.wien.gv.at/),
+  CC BY 4.0).
+
+## Quick start (CLI)
 
 Use Python 3.10 with the pinned dependencies. From the project directory run
 
