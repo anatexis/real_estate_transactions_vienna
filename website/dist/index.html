@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#122f35">
+<title>Kaufpreiskarte Wien · Grundstücke 1973–2024</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v.2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zm6-3v17m6-14v17"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7m5 7V5m5 15v-11"/></symbol>
+</defs></svg>
+<main>
+<section id="mapPane" aria-label="Stadtplan">
+<canvas id="map" tabindex="0" aria-label="Wien"></canvas>
+<div id="mapControls">
+<div id="mapMode" class="pill-group" role="group" aria-label="Kartendarstellung">
+<button id="modeBars" class="active" aria-pressed="true"><svg><use href="#i-bars"/></svg><span id="lblModeBars">Preistürme</span></button>
+<button id="modeFlat" aria-pressed="false"><span id="lblModeFlat">Flächen</span></button>
+</div>
+<div id="priceMetric" class="pill-group" role="group" aria-label="Karten-Kennzahl">
+<button id="pmMedian" class="active" aria-pressed="true">Median</button>
+<button id="pmMean" aria-pressed="false">Ø</button>
+<button id="pmMax" aria-pressed="false">Max</button>
+<button id="pmGrowth" aria-pressed="false">Anstieg %</button>
+</div>
+</div>
+<div id="timeBadge" aria-live="polite"><strong id="timeYears">1973–2024</strong><span id="timeMeta"></span></div>
+<div class="tools">
+<button id="home" title="Ganz Wien anzeigen" aria-label="Ganz Wien anzeigen"><svg><use href="#i-home"/></svg></button>
+<div><button id="plus" aria-label="Vergrößern">+</button><button id="minus" aria-label="Verkleinern">−</button></div>
+</div>
+<div id="tip" hidden></div>
+<div id="status" role="status" hidden><span id="statusText"></span><button id="statusRetry" hidden>Erneut versuchen</button></div>
+<div id="legend">
+<div class="legend-top"><span id="symbol"></span><span id="legendText">Preistürme je Gebiet</span></div>
+<div class="legend-scale"><div class="ramp" id="rampBar"></div><div class="ramp-labels" id="rampLabels"><span>≤ 50k €</span><span>300k €</span><span>1,5 Mio.</span><span>10+ Mio. €</span></div></div>
+</div>
+<div id="scale"></div>
+<div class="credits" id="credits"></div>
+</section>
+<aside id="panel" aria-label="Preissuche">
+<header>
+<button id="brand" title="Startansicht">
+<svg class="logo" viewBox="0 0 40 40"><path fill="#ed4939" d="M2 9 23 2l-1 16-20 8zM27 2l11 6v18l-12-8zM2 30l21-8 15 9-22 8z"/></svg>
+<span id="brandText">Kaufpreiskarte <b>Wien</b></span>
+</button>
+<div class="header-actions">
+<div id="langSwitch" class="seg" role="group" aria-label="Sprache / Language">
+<button id="langDe" class="active" aria-pressed="true">DE</button>
+<button id="langEn" aria-pressed="false">EN</button>
+</div>
+<button id="about" aria-label="Daten und Quellen" title="Daten und Quellen"><svg><use href="#i-info"/></svg></button>
+</div>
+</header>
+<div id="filters">
+<div class="search"><svg><use href="#i-search"/></svg><input id="query" type="search" autocomplete="off" placeholder="Adresse, Straße, KG oder Grundstücksnummer" aria-label="Adresse, Straße, KG oder Grundstücksnummer"><button id="clear" hidden aria-label="Suche löschen"><svg><use href="#i-close"/></svg></button></div>
+<div class="period">
+<strong id="lblChartTitle">Preisentwicklung</strong>
+<div class="seg" role="group" aria-label="Diagrammansicht">
+<button id="metricPrice" class="active" aria-pressed="true">Preise</button>
+<button id="metricCount" aria-pressed="false">Anzahl</button>
+</div>
+<button id="reset" hidden>Alle Jahre</button>
+</div>
+<div id="chartMeta"><span id="chartTrend"></span><span id="chartPeak"></span></div>
+<div id="chartWrap">
+<div id="hist" role="group" aria-label="Jahresverlauf"></div>
+<svg id="chartOverlay" aria-hidden="true" preserveAspectRatio="none"></svg>
+</div>
+<div id="sliderWrap">
+<div class="slider-track"><div id="sliderFill"></div></div>
+<input id="rangeFrom" type="range" aria-label="Startjahr">
+<input id="rangeTo" type="range" aria-label="Endjahr">
+</div>
+<div class="timetravel">
+<button id="play" aria-label="Zeitreise starten"><svg><use href="#i-play"/></svg><span>Zeitreise</span></button>
+<select id="playMode" aria-label="Zeitreise-Modus" title="Zeitreise-Modus">
+<option value="single" selected>Einzeljahr</option>
+<option value="win5">5 Jahre</option>
+<option value="cum">Bis Jahr</option>
+</select>
+<button id="playSpeed" title="Abspielgeschwindigkeit" aria-label="Abspielgeschwindigkeit">1×</button>
+<div class="years"><select id="from" aria-label="Ab Kaufjahr"></select><span>–</span><select id="to" aria-label="Bis Kaufjahr"></select></div>
+</div>
+<div id="actorBox">
+<div class="actor-head">
+<span id="lblActors">Beteiligte</span>
+<div class="seg" role="group" aria-label="Rolle">
+<button id="roleBuyer" class="active" aria-pressed="true">Käufer</button>
+<button id="roleSeller" aria-pressed="false">Verkäufer</button>
+<button id="roleEither" aria-pressed="false">Beide</button>
+</div>
+<button id="actorHelpBtn" class="help-btn" title="Erklärung der Kategorien" aria-label="Erklärung der Kategorien" aria-haspopup="dialog">?</button>
+</div>
+<div class="chips" id="actorChips" role="group" aria-label="Käufer- oder Verkäufergruppe">
+<button data-g="0" class="active" aria-pressed="true" id="chipAll">Alle</button>
+<button data-g="1" aria-pressed="false" id="chip1">Privat</button>
+<button data-g="2" aria-pressed="false" id="chip2">Privatrechtl.</button>
+<button data-g="3" aria-pressed="false" id="chip3">Gemeinnützig</button>
+<button data-g="4" aria-pressed="false" id="chip4">Öffentlich</button>
+</div>
+<div id="actorHint" hidden></div>
+</div>
+</div>
+<div id="viewTabs" role="tablist" aria-label="Auswertungen">
+<button role="tab" id="tabAreas" class="active" aria-selected="true">Gebiete</button>
+<button role="tab" id="tabRepeat" aria-selected="false">Mehrfachverkäufe</button>
+<button role="tab" id="tabTop" aria-selected="false">Top-Deals</button>
+</div>
+<div id="heading"></div>
+<div id="results"></div>
+<button id="mobile"><svg><use href="#i-list"/></svg><span>Liste anzeigen</span></button>
+</aside>
+</main>
+<dialog id="info">
+<div class="dialog-head"><h2 id="infoTitle">Daten und Quellen</h2><button id="closeInfo" class="dialog-close" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+<div class="dialog-body" id="infoBody"></div>
+</dialog>
+<dialog id="actorDialog">
+<div class="dialog-head"><h2 id="actorDialogTitle">Beteiligte (Käufer &amp; Verkäufer)</h2><button id="closeActorDialog" class="dialog-close" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+<div class="dialog-body" id="actorDialogBody"></div>
+</dialog>
+<script src="prices.js"></script><script src="areas.js"></script><script src="streets.js"></script><script src="layers.js"></script><script src="core.js"></script><script src="map.js"></script><script src="app.js"></script>
+</body></html>
